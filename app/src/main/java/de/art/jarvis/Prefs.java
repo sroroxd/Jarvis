@@ -30,7 +30,7 @@ public final class Prefs {
         secrets = new SecretStore(context, sp);
         // Vorhandene Schlüssel sicher migrieren, bevor irgendein App-Pfad sie verwendet.
         for (String name : new String[]{"api_key", "eleven_key", "github_token", "agent_token", "openai_key"}) secrets.read(name);
-        sp.edit().remove("backup_keys").apply();
+        sp.edit().remove("backup_keys").putBoolean("pocket_voice", false).apply();
     }
 
     public String credentialsError() { return secrets.error(); }
@@ -46,10 +46,8 @@ public final class Prefs {
     public String voiceSystem() {
         String stored = sp.getString("voice_system", "").trim();
         if (!stored.isEmpty()) return SpeechRoute.normalize(stored);
-        if (openAiSelected()) return SpeechRoute.OPENAI;
-        if (pocketVoice()) return SpeechRoute.LOCAL;
-        if (!elevenKey().isEmpty()) return SpeechRoute.ELEVEN;
-        return SpeechRoute.LOCAL;
+        // Nie gewählt: ElevenLabs. Ein gespeichertes „openai“ oder „local“ bleibt.
+        return SpeechRoute.ELEVEN;
     }
 
     public void setVoiceSystem(String value) {
@@ -157,12 +155,6 @@ public final class Prefs {
 
     public void setElevenKey(String value) {
         secrets.write("eleven_key", Text.cleanKey(value));
-    }
-
-    /** Stimmen-ID; leer = „Gabor – original“. */
-    public String elevenVoice() {
-        String v = sp.getString("eleven_voice", "").trim();
-        return v.isEmpty() ? ElevenVoice.VOICE_ID : v;
     }
 
     public String rawElevenModel() {
@@ -288,6 +280,48 @@ public final class Prefs {
 
     /** Tagesgrenze in US-Cent; 0 = keine. Standard 5 Dollar – ein normaler Tag lag bei 0,5–1 Dollar. */
     public static final int DEFAULT_COST_LIMIT_CENTS = 500;
+
+    /**
+     * Schreibt die empfohlenen Werte. Schlüssel, Gedächtnis und Wünsche bleiben.
+     * Nur für den Knopf „Auf empfohlene Werte zurücksetzen“.
+     */
+    public void applyRecommended() {
+        sp.edit()
+                .putBoolean("openai_selected", true)
+                .putString("voice_system", SpeechRoute.ELEVEN)
+                .putString("eleven_voice", "")
+                .putString("eleven_model", "")
+                .putFloat("eleven_speed", ElevenVoice.SPEED)
+                .putFloat("eleven_stability", ElevenVoice.STABILITY)
+                .putFloat("eleven_similarity", ElevenVoice.SIMILARITY)
+                .putFloat("eleven_style", ElevenVoice.STYLE)
+                .putBoolean("eleven_boost", ElevenVoice.SPEAKER_BOOST)
+                .putFloat("rate_v2", DEFAULT_RATE)
+                .putFloat("pitch_v2", DEFAULT_PITCH)
+                .putBoolean("always_listen", true)
+                .putInt("pause_ms_v2", DEFAULT_PAUSE_MS)
+                .putInt("wake_sensitivity", DEFAULT_SENSITIVITY)
+                .putBoolean("barge_in", true)
+                .putInt("barge_in_sensitivity", SpeechGate.DEFAULT_LEVEL)
+                .putBoolean("echo_call_mode", true)
+                .putBoolean("earcon", true)
+                .putInt("cost_limit_cents", DEFAULT_COST_LIMIT_CENTS)
+                .putInt("openai_token_limit", UsageGuard.DEFAULT_OPENAI_TOKENS)
+                .putInt("eleven_char_limit", UsageGuard.DEFAULT_ELEVEN_CHARS)
+                .putBoolean("subtitles", true)
+                .putBoolean("subtitles_top", true)
+                .putBoolean("subtitles_game", false)
+                .putBoolean("floating_j", false)
+                .putBoolean("game_auto", true)
+                .putBoolean("proactive_coach", true)
+                .putBoolean("game_think_deep", false)
+                .putBoolean("agent_enabled", false)
+                .apply();
+    }
+
+    public int checklistSeen() { return sp.getInt("checklist_seen", 0); }
+
+    public void checklistSeen(int version) { sp.edit().putInt("checklist_seen", version).apply(); }
 
     public int costLimitCents() {
         return sp.getInt("cost_limit_cents", DEFAULT_COST_LIMIT_CENTS);
@@ -434,13 +468,13 @@ public final class Prefs {
     // ---------------------------------------------------------------- Dazwischenreden
 
     /** Im Dauergespräch unterbricht Arts Stimme Jarvis sofort (Standard an). */
-    /** Jarvis spricht mit der Offline-Stimme (Pocket TTS) statt mit ElevenLabs oder der Handy-Stimme. */
+    /** Früher Pocket TTS. Immer aus: gespeichertes pocket_voice wird beim Anlegen auf false gesetzt. */
     public boolean pocketVoice() {
-        return sp.getBoolean("pocket_voice", false);
+        return false;
     }
 
     public void setPocketVoice(boolean value) {
-        sp.edit().putBoolean("pocket_voice", value).apply();
+        sp.edit().putBoolean("pocket_voice", false).apply();
     }
 
     public boolean bargeIn() {
@@ -476,7 +510,7 @@ public final class Prefs {
 
     /** TFT im Vordergrund → Spielmodus an und ohne Wachwort zuhören. Braucht den Nutzungsdatenzugriff. */
     public boolean gameAuto() {
-        return sp.getBoolean("game_auto", false);
+        return sp.getBoolean("game_auto", true);
     }
 
     public void setGameAuto(boolean value) {

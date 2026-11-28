@@ -1,5 +1,9 @@
 # OpenAI Realtime, getrennte Stimme, frische TFT-Bilder
 
+## Einstellungen
+
+Die Einstellungen sind eine kurze Liste: Anbieter, Stimme, Gespräch, Bildschirm, Kosten, Schlüssel, Updates, Sicherung, Hilfe. Was im gewählten Anbieter nichts bewirkt, ist ausgeblendet. Pocket TTS ist entfernt; ohne ElevenLabs- oder OpenAI-Ton spricht die Handy-Stimme. Nie angefasste Werte starten mit dem empfohlenen Profil (OpenAI, ElevenLabs Gabor, TFT-Erkennung an). „Auf empfohlene Werte zurücksetzen“ lässt die Schlüssel stehen. Nach einem Update fragt eine überspringbare Liste nach Nutzungsdatenzugriff, Akku-Ausnahme und Sicherungsdatei.
+
 ## Aussehen
 
 Schwarzer Grund, ein gelber Blitz. Das Symbol (adaptiv, alte Dichten, monochrom für Android 13) zeigt den Blitz mit Gesicht und zwei Funken auf Schwarz. Auf dem Startbildschirm steht derselbe Blitz in der Kopfzeile neben „Blitzchen“. Nutzer-Blasen sind hell, Blitzchen-Blasen dunkelgrau mit Uhrzeit. Der runde Knopf unten leuchtet gelb, wenn er bereit ist, pulsiert gelb beim Zuhören, zeigt beim Nachdenken einen violetten Ring und den Text „BLITZCHEN DENKT NACH…“ und beim Sprechen eine gelbe Ringwelle. Es gibt nur einen Launcher-Eintrag. Zuhören, Spielmodus, Bildschirm, Einstellungen, Selbst-Update und die Anbieterwahl bleiben über die Schalter und das Menü erreichbar.

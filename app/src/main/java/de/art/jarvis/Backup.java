@@ -41,7 +41,8 @@ final class Backup {
         o.put("pause", p.pauseMs());
         o.put("elevenVoice", p.rawElevenVoice());
         o.put("voiceSystem", p.voiceSystem());
-        o.put("elevenModel", p.elevenModel());
+        o.put("elevenModel", p.rawElevenModel());
+        o.put("costLimitCents", p.costLimitCents());
         o.put("elevenSpeed", (double) p.elevenSpeed());
         o.put("elevenStability", (double) p.elevenStability());
         o.put("elevenSimilarity", (double) p.elevenSimilarity());
@@ -82,6 +83,7 @@ final class Backup {
         p.setElevenVoice(o.optString("elevenVoice", ""));
         if (o.has("voiceSystem")) p.setVoiceSystem(o.optString("voiceSystem", SpeechRoute.LOCAL));
         if (o.has("elevenModel")) p.setElevenModel(o.optString("elevenModel", ""));
+        if (o.has("costLimitCents")) p.setCostLimitCents(o.optInt("costLimitCents", Prefs.DEFAULT_COST_LIMIT_CENTS));
         if (o.has("elevenSpeed")) p.setElevenSpeed((float) o.optDouble("elevenSpeed", ElevenVoice.SPEED));
         if (o.has("elevenStability")) p.setElevenStability((float) o.optDouble("elevenStability", ElevenVoice.STABILITY));
         if (o.has("elevenSimilarity")) p.setElevenSimilarity((float) o.optDouble("elevenSimilarity", ElevenVoice.SIMILARITY));

@@ -216,6 +216,63 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         JarvisService.setUiListener(this);
         render();
         checkForUpdate();
+        maybeSetupChecklist();
+    }
+
+    /** Einmal pro Fassung: Freigaben, die Android nur nach Bestätigung gibt. Überspringbar. Nicht im Debug-Build. */
+    private void maybeSetupChecklist() {
+        if (BuildConfig.DEBUG || demo != null) return;
+        if (prefs.checklistSeen() >= BuildConfig.VERSION_CODE) return;
+        if (setupDialog != null && setupDialog.isShowing()) setupDialog.dismiss();
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = dp(20);
+        box.setPadding(pad, pad, pad, 0);
+        android.widget.TextView intro = new android.widget.TextView(this);
+        intro.setText("Drei Freigaben, die Android selbst bestätigen muss.");
+        intro.setTextColor(0xFFB5B5B5);
+        intro.setPadding(0, 0, 0, dp(12));
+        box.addView(intro);
+        box.addView(checkRow("Nutzungsdatenzugriff", GameWatch.permitted(this),
+                () -> startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))));
+        android.os.PowerManager pm = getSystemService(android.os.PowerManager.class);
+        boolean battery = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        box.addView(checkRow("Im Hintergrund weiterlaufen", battery, () -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        android.net.Uri.parse("package:" + getPackageName())));
+            } catch (Exception e) {
+                startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            }
+        }));
+        box.addView(checkRow("Sicherungsdatei", !prefs.backupUri().isEmpty(),
+                () -> startActivity(new Intent(this, SettingsActivity.class).putExtra("seite", "sicherung"))));
+        setupDialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Einrichtung")
+                .setView(box)
+                .setPositiveButton("Fertig", (d, w) -> prefs.checklistSeen(BuildConfig.VERSION_CODE))
+                .setNegativeButton("Später", (d, w) -> prefs.checklistSeen(BuildConfig.VERSION_CODE))
+                .setOnCancelListener(d -> prefs.checklistSeen(BuildConfig.VERSION_CODE))
+                .show();
+    }
+
+    private android.app.Dialog setupDialog;
+
+    private android.widget.LinearLayout checkRow(String title, boolean done, Runnable action) {
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        android.widget.TextView label = new android.widget.TextView(this);
+        label.setText((done ? "✓ " : "○ ") + title);
+        label.setTextColor(done ? 0xFFB6F3B6 : 0xFFF5F5F5);
+        label.setLayoutParams(new android.widget.LinearLayout.LayoutParams(0,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.Button button = new android.widget.Button(this);
+        button.setText(done ? "Prüfen" : "Öffnen");
+        button.setOnClickListener(v -> action.run());
+        row.addView(label);
+        row.addView(button);
+        return row;
     }
 
     @Override

@@ -80,14 +80,41 @@ if vorne | grep -q SettingsActivity; then
   # Beim Durchscrollen die Oberfläche mitlesen, um zu prüfen, dass neue Bedienelemente wirklich da sind (#34):
   # ein stilles Wiring-Problem (Regler fehlt im Layout) fiele sonst erst bei Art auf.
   dump_ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb shell cat /sdcard/ui.xml 2>/dev/null; }
+  tap_text() {
+    local label="$1" xml x1 y1 x2 y2
+    dump_ui > /tmp/ui-settings.xml || return 0
+    read -r x1 y1 x2 y2 << EOF
+$(python3 - "$label" /tmp/ui-settings.xml << 'PY'
+import re, sys
+label, path = sys.argv[1], sys.argv[2]
+xml = open(path, encoding="utf-8", errors="replace").read()
+patterns = [
+    rf'text="{re.escape(label)}"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',
+    rf'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*text="{re.escape(label)}"',
+]
+for pattern in patterns:
+    m = re.search(pattern, xml)
+    if m:
+        print(*m.groups())
+        break
+PY
+)
+EOF
+    if [ -n "${x1:-}" ]; then
+      adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+      sleep 1
+    fi
+  }
   : > shots/einstellungen_ui.txt
   adb exec-out screencap -p > shots/02_einstellungen_1.png
   dump_ui >> shots/einstellungen_ui.txt
-  for i in 2 3 4 5 6 7 8; do
-    adb shell input swipe 540 1900 540 750 600
-    sleep 2
-    adb exec-out screencap -p > shots/02_einstellungen_$i.png
+  for label in "Stimme" "Kosten & Limits" "Updates" "Gespräch"; do
+    tap_text "$label"
     dump_ui >> shots/einstellungen_ui.txt
+    tap_text "Erweitert"
+    dump_ui >> shots/einstellungen_ui.txt
+    adb shell input keyevent KEYCODE_BACK
+    sleep 1
   done
   adb shell input keyevent KEYCODE_BACK
   sleep 2
@@ -251,15 +278,9 @@ else
   say "Gesprächstest übersprungen: kein API-Schlüssel (GitHub-Secret ANTHROPIC_API_KEY fehlt)"
 fi
 
-# ---------------------------------------------------------------- Offline-Stimme (Pocket TTS, Machbarkeit)
-# Lädt Kyutais deutsches Pocket-TTS-Modell (sherpa-onnx-Paket, CC BY 4.0, rund 140 MB) und eine Sprachprobe
-# (VCTK p226, CC BY 4.0), legt beides in den App-Ordner „pocket“ und lässt drei Sätze sprechen. Zeigt, ob die
-# Bibliothek auf Android lädt und wie schnell sie im Emulator ist (x86, kein S24 Ultra). Nur Hinweis, kein
-# Abbruch – ein Absturz fiele trotzdem unten in der Auswertung auf. Der erste Satz kommt als pocket_probe.wav
-# in die Vorab-Version, zum Anhören.
-if [ "${JARVIS_SKIP_POCKET:-0}" = 1 ]; then
-  say "Offline-Stimme nicht Teil dieser OpenAI-Testvariante; native Realtime-Audioprüfung auf dem S24 Ultra bleibt offen."
-else
+# Pocket TTS ist aus der App. Kein Modell-Download mehr.
+say "Offline-Stimme (Pocket TTS) ist entfernt. Ersatz ist die Handy-Stimme. Das Wachwort bleibt."
+if false; then
 say "Offline-Stimme (Pocket TTS):"
 HF=https://huggingface.co/haex-space/pocket-tts-sherpa-onnx/resolve/d8f5915ed8bd94e1aa3dbd5a219360b3bb966190/de
 mkdir -p /tmp/pocket

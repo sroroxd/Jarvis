@@ -67,7 +67,7 @@ Anbieter und Stimme stellt man getrennt ein. Unter **Stimmsystem**:
 
 - **OpenAI-Stimme** – nur zusammen mit OpenAI Realtime. OpenAI erzeugt dann selbst den Ton.
 - **ElevenLabs** – Standardprofil **Gabor – original** (Stimme `GLj2KbcVkkaJyMhHtPCU`, Modell `eleven_flash_v2_5`, Tempo 0,90, Stabilität 0,35, Ähnlichkeit 0,90, Stil 0,25, Speaker-Boost an). Tempo, Stabilität, Ähnlichkeit, Stil, Boost, Modell und Stimmen-ID sind in den Einstellungen änderbar. Ist OpenAI der Anbieter, kommt von dort nur Text; das Audio von OpenAI wird nicht erzeugt.
-- **Handy-Stimme (offline):** Android-Sprachausgabe, Reihenfolge **Miro** → **Thorsten** → **Alan**. „Sir“ spricht sie englisch aus. Die Offline-Probe (Pocket TTS) bleibt zusätzlich wählbar.
+- **Handy-Stimme:** Android-Sprachausgabe, Reihenfolge **Miro** → **Thorsten** → **Alan**. „Sir“ spricht sie englisch aus. Pocket TTS gibt es nicht mehr; ohne ElevenLabs oder OpenAI-Ton spricht diese Stimme.
 
 Fällt ElevenLabs aus oder ist das Zeichenlimit erreicht, spricht die Handy-Stimme weiter, ohne einen weiteren ElevenLabs-Aufruf. OpenAI hat ein Tageslimit für Tokens (Standard 200.000, 0 = aus). Beides steht in den Einstellungen.
 
