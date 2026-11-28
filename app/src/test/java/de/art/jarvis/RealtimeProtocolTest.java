@@ -17,6 +17,20 @@ public class RealtimeProtocolTest {
         assertFalse(input.getJSONObject("turn_detection").getBoolean("create_response"));
         assertFalse(input.has("transcription")); // Kein zweites kostenpflichtiges Modell.
         assertTrue(session.getString("instructions").contains("Nicht sicher erkennbar"));
+        assertTrue(session.getString("instructions").contains("Folgefragen"));
+        assertEquals("marin", session.getJSONObject("audio").getJSONObject("output").getString("voice"));
+    }
+
+    @Test public void externeStimmeVerlangtTextOhneOpenAiAudio() throws Exception {
+        JSONObject session = RealtimeProtocol.secretRequest(false).getJSONObject("session");
+        assertEquals("text", session.getJSONArray("output_modalities").getString(0));
+        assertEquals(1, session.getJSONArray("output_modalities").length());
+        assertFalse(session.getJSONObject("audio").has("output"));
+        assertFalse(session.toString().contains("\"voice\""));
+        assertTrue(session.getString("instructions").contains("keinen Sprachton"));
+        JSONObject create = RealtimeProtocol.responseCreate(false);
+        assertEquals("text", create.getJSONObject("response").getJSONArray("output_modalities").getString(0));
+        assertFalse(RealtimeProtocol.responseCreate(true).has("response"));
     }
 
     @Test public void alteZukuenftigeUndVorDerFrageEntstandeneBilderWerdenVerworfen() {

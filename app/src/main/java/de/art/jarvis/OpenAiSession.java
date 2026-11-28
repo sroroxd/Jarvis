@@ -15,6 +15,14 @@ final class OpenAiSession implements AutoCloseable {
     interface Ui {
         void state(JarvisService.State state, String message);
         void answer(String text);
+        /** Externe Stimme: erster Satz einer Antwort. */
+        void externalBegin();
+        void externalSentence(String text);
+        /** Rest ist gesprochen oder es kam kein Text. Die Oberfläche geht erst danach wieder auf Zuhören. */
+        void externalFinish();
+        void stopSpeech();
+        boolean overTokenLimit();
+        void noteTokens(long input, long output);
     }
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService captures = Executors.newSingleThreadExecutor();
@@ -22,6 +30,9 @@ final class OpenAiSession implements AutoCloseable {
     private final Ui ui;
     private final RealtimeAudio audio = new RealtimeAudio();
     private final OpenAiRealtimeClient client;
+    private final boolean external;
+    private SpeechChunker chunker = new SpeechChunker();
+    private boolean externalStarted;
     private boolean closed;
     private boolean ready;
     private int epoch;
@@ -31,8 +42,8 @@ final class OpenAiSession implements AutoCloseable {
     private final Runnable timeout = () -> stop("OpenAI-Test nach zehn Minuten beendet.");
     private final Runnable answerTimeout = () -> stop("OpenAI hat nicht rechtzeitig geantwortet. Sitzung beendet.");
 
-    OpenAiSession(Frames frames, Ui ui) {
-        this.frames = frames; this.ui = ui;
+    OpenAiSession(Frames frames, Ui ui, boolean external) {
+        this.frames = frames; this.ui = ui; this.external = external;
         client = new OpenAiRealtimeClient(new OpenAiRealtimeClient.Listener() {
             @Override public void ready() { main.post(() -> {
                 if (closed) return;
@@ -44,22 +55,45 @@ final class OpenAiSession implements AutoCloseable {
             @Override public void speechStarted() { main.post(() -> {
                 if (closed) return;
                 epoch++; main.removeCallbacks(answerTimeout);
-                client.interrupt(audio.interrupt()); transcript.setLength(0);
+                ui.stopSpeech();
+                client.interrupt(external ? 0 : audio.interrupt());
+                resetUtterance();
                 ui.state(JarvisService.State.LISTENING, info("Antwort unterbrochen. OpenAI hört zu."));
             }); }
             @Override public void turnCommitted() { main.post(() -> ask(false)); }
             @Override public void audio(String base64) { main.post(() -> {
-                if (closed) return;
+                if (closed || external) return;
                 try { audio.add(base64); ui.state(JarvisService.State.SPEAKING, info("OpenAI spricht · Losreden unterbricht.")); }
                 catch (Exception e) { stop("OpenAI-Audiopuffer überlastet. Sitzung beendet."); }
             }); }
-            @Override public void transcript(String text) { main.post(() -> { if (!closed) transcript.append(text); }); }
+            @Override public void transcript(String text) { main.post(() -> {
+                if (closed || text == null || text.isEmpty()) return;
+                transcript.append(text);
+                if (!external) return;
+                for (String sentence : chunker.feed(text)) {
+                    if (!externalStarted) { externalStarted = true; ui.externalBegin(); }
+                    ui.externalSentence(sentence);
+                }
+            }); }
             @Override public void usage(long input, long output) { main.post(() -> {
-                if (!closed) tokens += input + output;
+                if (closed) return;
+                tokens += input + output;
+                ui.noteTokens(input, output);
             }); }
             @Override public void responseDone(long input, long output) { main.post(() -> {
                 if (closed) return;
                 main.removeCallbacks(answerTimeout);
+                if (external) {
+                    String rest = chunker.finish();
+                    if (!rest.isEmpty()) {
+                        if (!externalStarted) { externalStarted = true; ui.externalBegin(); }
+                        ui.externalSentence(rest);
+                    }
+                    if (transcript.length() > 0) ui.answer(transcript.toString());
+                    resetUtterance();
+                    ui.externalFinish();
+                    return;
+                }
                 if (transcript.length() > 0) ui.answer(transcript.toString());
                 transcript.setLength(0);
                 audio.whenDrained(() -> main.post(() -> {
@@ -72,19 +106,22 @@ final class OpenAiSession implements AutoCloseable {
     }
 
     void start(String key) {
-        ui.state(JarvisService.State.THINKING, "Verbinde OpenAI Realtime · " + RealtimeProtocol.MODEL);
+        if (ui.overTokenLimit()) { stop("OpenAI-Tageslimit für Tokens erreicht. Das Limit steht in den Einstellungen."); return; }
+        ui.state(JarvisService.State.THINKING, "Verbinde OpenAI Realtime · " + RealtimeProtocol.MODEL
+                + (external ? " · nur Text, Stimme extern" : " · OpenAI-Stimme"));
         main.postDelayed(timeout, RealtimeProtocol.MAX_SESSION_MS);
         // Auch ein hängender Token-Endpunkt/Handshake darf das Mikrofon nicht unbemerkt offen lassen.
         main.postDelayed(answerTimeout, 30000);
-        client.start(key);
+        client.start(key, !external);
     }
 
     void ask(boolean manual) {
         if (closed) return;
+        if (ui.overTokenLimit()) { stop("OpenAI-Tageslimit für Tokens erreicht. Das Limit steht in den Einstellungen."); return; }
         if (!ready) { ui.state(JarvisService.State.THINKING, "OpenAI wird noch verbunden."); return; }
-        if (manual) client.interrupt(audio.interrupt());
+        if (manual) { ui.stopSpeech(); client.interrupt(external ? 0 : audio.interrupt()); }
         int requestEpoch = ++epoch;
-        transcript.setLength(0);
+        resetUtterance();
         ui.state(JarvisService.State.THINKING, info("Prüfe ein frisches, freigegebenes Bild …"));
         captureWhenReady(requestEpoch, 0);
     }
@@ -115,13 +152,22 @@ final class OpenAiSession implements AutoCloseable {
         });
     }
 
+    private void resetUtterance() {
+        transcript.setLength(0);
+        chunker = new SpeechChunker();
+        externalStarted = false;
+    }
+
     private String info(String message) {
-        return message + "\nKostenpflichtig · " + RealtimeProtocol.MODEL + " · Antworten " + turns + " · Tokens " + tokens
-                + "\nKein festes Geldlimit. Keine unbeaufsichtigte Bildübertragung oder Ausweichmodelle.";
+        String voice = external ? "Text an externe Stimme, kein OpenAI-Audio" : "OpenAI-Stimme";
+        return message + "\nKostenpflichtig · " + RealtimeProtocol.MODEL + " · " + voice
+                + " · Antworten " + turns + " · Tokens " + tokens
+                + "\nTageslimit in den Einstellungen. Keine unbeaufsichtigte Bildübertragung oder Ausweichmodelle.";
     }
 
     void stop(String reason) {
         if (closed) return;
+        ui.stopSpeech();
         close(); ui.state(JarvisService.State.IDLE, reason + " Zum Neustart den Kern antippen.");
     }
 
@@ -130,7 +176,8 @@ final class OpenAiSession implements AutoCloseable {
     void screenRevoked() {
         if (closed) return;
         epoch++;
-        client.interrupt(audio.interrupt()); client.forgetImage();
+        ui.stopSpeech();
+        client.interrupt(external ? 0 : audio.interrupt()); client.forgetImage();
         ui.state(JarvisService.State.LISTENING, info("Bildschirmfreigabe beendet. Spielstand: Nicht sicher erkennbar."));
     }
 

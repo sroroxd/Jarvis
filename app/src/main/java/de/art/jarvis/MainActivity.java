@@ -165,6 +165,20 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
     private void readTestHooks(Intent intent) {
         boolean debuggable = BuildConfig.DEBUG;
         if (!debuggable || intent == null) return;
+        String anbieter = intent.getStringExtra("testanbieter");
+        if (anbieter != null) {
+            prefs.setOpenAiSelected("openai".equals(anbieter));
+            android.util.Log.i("JarvisTest", "anbieter: " + (prefs.openAiSelected() ? "openai" : "claude"));
+        }
+        if (intent.getBooleanExtra("testelevenkey", false)) prefs.setElevenKey("local-test-only");
+        String stimme = intent.getStringExtra("teststimme");
+        if (stimme != null) {
+            prefs.setVoiceSystem(stimme);
+            SpeechRoute.Engine engine = SpeechRoute.choose(prefs.openAiSelected(), prefs.voiceSystem(), !prefs.elevenKey().isEmpty());
+            android.util.Log.i("JarvisTest", "wahl: " + prefs.voiceSystem()
+                    + " aufloesung: " + engine.name()
+                    + " text: " + SpeechRoute.textOnly(prefs.openAiSelected(), prefs.voiceSystem(), !prefs.elevenKey().isEmpty()));
+        }
         String key = intent.getStringExtra("testkey");
         if (key != null && !key.trim().isEmpty()) {
             prefs.setApiKey(key.trim());

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Nie auf den öffentlichen Altschlüssel oder einen Debugschlüssel zurückfallen.
 set -euo pipefail
-if [ "${GITHUB_REF:-}" = 'refs/heads/feature/openai-realtime-tft-vision' ]; then
+case "${GITHUB_REF:-}" in
+  refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e)
   # Eigene Paket-ID, eigener temporärer Schlüssel: keinerlei Rotation oder Änderung der Produktivsignatur.
   umask 077
   tmp=$(mktemp -d)
@@ -20,7 +21,8 @@ if [ "${GITHUB_REF:-}" = 'refs/heads/feature/openai-realtime-tft-vision' ]; then
   "$apksigner" verify --verbose --min-sdk-version 30 app/build/outputs/apk/release/app-release.apk
   echo 'signed=true' >> "$GITHUB_OUTPUT"
   exit 0
-fi
+  ;;
+esac
 if [ -z "${JARVIS_SIGNING_KEYSTORE_B64:-}" ]; then
   if [ -n "${JARVIS_SIGNING_STORE_PASSWORD:-}${JARVIS_SIGNING_KEY_PASSWORD:-}${JARVIS_SIGNING_LINEAGE_B64:-}" ]; then
     echo "Unvollständige Signierungskonfiguration." >&2; exit 1

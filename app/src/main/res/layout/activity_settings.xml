@@ -334,11 +334,106 @@
                         android:text="Stimme" />
 
                     <TextView
+                        android:id="@+id/voiceRouteNote"
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Mit ElevenLabs-Schlüssel spricht Jarvis mit der Premium-Stimme „Daniel“. Sonst offline über SherpaTTS: Miro → Thorsten → Alan. Deine eigene Auswahl hat immer Vorrang." />
+                        android:text="Anbieter und Stimme sind getrennt. Stimmsystem: OpenAI-Stimme, ElevenLabs mit Profil Gabor – original, oder die Handy-Stimme offline. Die Tagesgrenze für Claude steht bei der Sprachsteuerung. OpenAI-Token und ElevenLabs-Zeichen stehen hier." />
+
+                    <TextView
+                        style="@style/Jarvis.Label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="Stimmsystem" />
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/voiceSystemLayout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Stimmsystem">
+
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/voiceSystemDropdown"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="none" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Jarvis.Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="OpenAI-Token pro Tag" />
+
+                        <TextView
+                            android:id="@+id/openAiTokenValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderOpenAiTokens"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="20"
+                        android:valueFrom="0"
+                        android:valueTo="50" />
+
+                    <TextView
+                        style="@style/Jarvis.Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Ein Schritt sind 10.000 Tokens, Eingabe und Ausgabe zusammen. 0 = aus. Standard: 200.000. Erreicht Jarvis die Grenze, startet er keine weitere OpenAI-Antwort." />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Jarvis.Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="ElevenLabs-Zeichen pro Tag" />
+
+                        <TextView
+                            android:id="@+id/elevenCharValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderElevenChars"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="8"
+                        android:valueFrom="0"
+                        android:valueTo="20" />
+
+                    <TextView
+                        android:id="@+id/costGuardNote"
+                        style="@style/Jarvis.Hint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Ein Schritt sind 1.000 Zeichen. 0 = aus. Standard: 8.000. Danach spricht die Handy-Stimme, ohne ElevenLabs aufzurufen." />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/engineLayout"
@@ -442,7 +537,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Deutlich natürlicher, am nächsten am Film-Jarvis. Schlüssel von elevenlabs.io (kostenlos ca. 10 Minuten pro Monat). Leer lassen = Handy-Stimme." />
+                        android:text="Profil Gabor – original: Stimme GLj2KbcVkkaJyMhHtPCU, Modell eleven_flash_v2_5, Tempo 0,90, Stabilität 0,35, Ähnlichkeit 0,90, Stil 0,25, Speaker-Boost an. Fällt ElevenLabs aus, spricht die Handy-Stimme." />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/elevenKeyLayout"
@@ -467,7 +562,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:hint="Stimmen-ID (leer = Daniel)">
+                        android:hint="Stimmen-ID (leer = Gabor)">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/elevenVoiceField"
@@ -476,6 +571,147 @@
                             android:inputType="text|textNoSuggestions"
                             android:singleLine="true" />
                     </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/elevenModelLayout"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:hint="Modell (leer = eleven_flash_v2_5)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/elevenModelField"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="text|textNoSuggestions"
+                            android:singleLine="true" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Jarvis.Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="ElevenLabs-Tempo" />
+
+                        <TextView
+                            android:id="@+id/elevenSpeedValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderElevenSpeed"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="0.05"
+                        android:value="0.9"
+                        android:valueFrom="0.7"
+                        android:valueTo="1.2" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Jarvis.Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Stabilität" />
+
+                        <TextView
+                            android:id="@+id/elevenStabilityValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderElevenStability"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="0.05"
+                        android:value="0.35"
+                        android:valueFrom="0"
+                        android:valueTo="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Jarvis.Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Ähnlichkeit" />
+
+                        <TextView
+                            android:id="@+id/elevenSimilarityValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderElevenSimilarity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="0.05"
+                        android:value="0.9"
+                        android:valueFrom="0"
+                        android:valueTo="1" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            style="@style/Jarvis.Label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Stil" />
+
+                        <TextView
+                            android:id="@+id/elevenStyleValue"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
+                    </LinearLayout>
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderElevenStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="0.05"
+                        android:value="0.25"
+                        android:valueFrom="0"
+                        android:valueTo="1" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switchElevenBoost"
+                        style="@style/Jarvis.Label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Speaker-Boost" />
 
                     <Button
                         android:id="@+id/previewVoice"

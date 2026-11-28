@@ -40,6 +40,15 @@ final class Backup {
         o.put("pitch", (double) p.pitch());
         o.put("pause", p.pauseMs());
         o.put("elevenVoice", p.rawElevenVoice());
+        o.put("voiceSystem", p.voiceSystem());
+        o.put("elevenModel", p.elevenModel());
+        o.put("elevenSpeed", (double) p.elevenSpeed());
+        o.put("elevenStability", (double) p.elevenStability());
+        o.put("elevenSimilarity", (double) p.elevenSimilarity());
+        o.put("elevenStyle", (double) p.elevenStyle());
+        o.put("elevenBoost", p.elevenSpeakerBoost());
+        o.put("openAiTokenLimit", p.openAiTokenLimit());
+        o.put("elevenCharLimit", p.elevenCharLimit());
         o.put("agent", p.agentEnabled());
         o.put("wishes", p.wishes());
         o.put("alwaysListen", p.alwaysListen());
@@ -71,6 +80,15 @@ final class Backup {
         p.setPitch((float) o.optDouble("pitch", Prefs.DEFAULT_PITCH));
         p.setPauseMs(o.optInt("pause", Prefs.DEFAULT_PAUSE_MS));
         p.setElevenVoice(o.optString("elevenVoice", ""));
+        if (o.has("voiceSystem")) p.setVoiceSystem(o.optString("voiceSystem", SpeechRoute.LOCAL));
+        if (o.has("elevenModel")) p.setElevenModel(o.optString("elevenModel", ""));
+        if (o.has("elevenSpeed")) p.setElevenSpeed((float) o.optDouble("elevenSpeed", ElevenVoice.SPEED));
+        if (o.has("elevenStability")) p.setElevenStability((float) o.optDouble("elevenStability", ElevenVoice.STABILITY));
+        if (o.has("elevenSimilarity")) p.setElevenSimilarity((float) o.optDouble("elevenSimilarity", ElevenVoice.SIMILARITY));
+        if (o.has("elevenStyle")) p.setElevenStyle((float) o.optDouble("elevenStyle", ElevenVoice.STYLE));
+        if (o.has("elevenBoost")) p.setElevenSpeakerBoost(o.optBoolean("elevenBoost", ElevenVoice.SPEAKER_BOOST));
+        if (o.has("openAiTokenLimit")) p.setOpenAiTokenLimit(o.optInt("openAiTokenLimit", UsageGuard.DEFAULT_OPENAI_TOKENS));
+        if (o.has("elevenCharLimit")) p.setElevenCharLimit(o.optInt("elevenCharLimit", UsageGuard.DEFAULT_ELEVEN_CHARS));
         String apiKey = o.optString("apiKey", "");
         if (!apiKey.isEmpty()) {
             p.setApiKey(apiKey);

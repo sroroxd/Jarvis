@@ -78,7 +78,9 @@ public class SettingsActivity extends AppCompatActivity {
         setupOpenAi();
         showCredentialsError();
         b.versionText.setText("Jarvis " + versionName());
-        hideTicks(b.sliderSensitivity, b.sliderBargeIn, b.sliderPause, b.sliderCostLimit, b.sliderRate, b.sliderPitch);
+        hideTicks(b.sliderSensitivity, b.sliderBargeIn, b.sliderPause, b.sliderCostLimit, b.sliderRate, b.sliderPitch,
+                b.sliderOpenAiTokens, b.sliderElevenChars, b.sliderElevenSpeed, b.sliderElevenStability,
+                b.sliderElevenSimilarity, b.sliderElevenStyle);
     }
 
     /** Ohne die Rasterpunkte wirken die Regler ruhiger. */
@@ -105,7 +107,7 @@ public class SettingsActivity extends AppCompatActivity {
                 new com.google.android.material.materialswitch.MaterialSwitch(this);
         openAiProviderSwitch = provider;
         provider.setId(R.id.openAiProvider);
-        provider.setText("OpenAI Realtime verwenden (Test)");
+        provider.setText("Anbieter: OpenAI Realtime");
         provider.setChecked(prefs.openAiSelected());
         parent.addView(provider, 1);
         com.google.android.material.textfield.TextInputLayout layout =
@@ -137,31 +139,31 @@ public class SettingsActivity extends AppCompatActivity {
         if (!BuildConfig.OPENAI_TEST || openAiModeNote == null) return;
         boolean openAi = prefs.openAiSelected();
         int legacy = openAi ? View.GONE : View.VISIBLE;
+        // Die Stimme bleibt sichtbar: sie ist vom Anbieter unabhängig.
         for (View view : new View[]{b.keyLayout, b.modelLayout, b.testKey, b.speechControlCard,
-                b.voiceCard, b.wishesCard, b.agentCard, b.memoryCard, b.switchProactive, b.proactiveHint,
+                b.wishesCard, b.agentCard, b.memoryCard, b.switchProactive, b.proactiveHint,
                 b.switchGameThink, b.deepThinkingHint, b.metaHint, b.metaInfo, b.metaUpdate,
                 b.switchFloatingJ, b.floatingHint}) view.setVisibility(legacy);
         if (openAi && prefs.credentialsError().isEmpty()) b.keyResult.setVisibility(View.GONE);
         openAiModeNote.setText(openAi
                 ? "OpenAI Realtime: Sprache und aktuelle Bildschirmbilder. Kostenpflichtig · " + RealtimeProtocol.MODEL
-                    + ". Keine feste Antwortzahl. Nach 10 Minuten pausiert der Test. Zum Fortsetzen den Kern antippen; der Schlüssel bleibt gespeichert. "
-                    + "Kein festes Geldlimit. Der Schlüssel bleibt verschlüsselt auf diesem Handy und wird nicht mitgesichert. "
-                    + "Webrecherche, GitHub-Aufgaben, Agent und dauerhaftes Gedächtnis sind in diesem Modus noch nicht angebunden."
-                : "OpenAI ist ausgeschaltet. Darunter gelten die Einstellungen für Claude. Zum OpenAI-Test den Schalter einschalten; "
+                    + ". Keine feste Antwortzahl. Nach zehn Minuten pausiert die Sitzung. Zum Fortsetzen den Kern antippen; der Schlüssel bleibt gespeichert. "
+                    + "Die Stimme darunter ist getrennt. Bei ElevenLabs oder Handy-Stimme liefert OpenAI nur Text, ohne OpenAI-Audio. "
+                    + "OpenAI-Token und ElevenLabs-Zeichen haben eine Tagesgrenze. Der Schlüssel bleibt verschlüsselt auf diesem Handy. "
+                    + "Webrecherche, GitHub-Aufgaben, Agent und dauerhaftes Gedächtnis sind im OpenAI-Modus noch nicht angebunden."
+                : "Anbieter ist Claude. Die Stimme darunter gilt unabhängig davon. OpenAI schaltest du oben ein; "
                     + "es gibt keinen automatischen Wechsel zwischen den Anbietern.");
         providerText(b.gameModeHint, openAi, "TFT-Fragen per Stimme oder „TFT-Bild jetzt prüfen“. Bilder werden nur mit deiner Bildschirmfreigabe und auf Anfrage gesendet. Keine ungefragten Ansagen pro Planungsphase.");
         providerText(b.gameAutoHint, openAi, "Erkennt TFT im Vordergrund und schaltet die Spielmodus-Anzeige um. Die Sprachsitzung startest du am Kern. Braucht Nutzungsdatenzugriff; startet keine automatische Bildübertragung.");
         providerText(b.helpText, openAi, "• OpenAI-Schlüssel oben eintragen, OpenAI einschalten und den Kern auf dem Startbildschirm antippen.\n"
+                + "• Die Stimme wählst du getrennt: OpenAI-Stimme, ElevenLabs oder die Handy-Stimme.\n"
                 + "• Mikrofon und Bildschirm freigeben, dann TFT öffnen und eine klare deutsche Frage stellen.\n"
                 + "• Bei unklar verstandenen Fragen soll Jarvis kurz nachfragen. Für den Test nur eine Sprach-App gleichzeitig laufen lassen.\n"
                 + "• Losreden unterbricht die Antwort. Antippen pausiert oder startet; lange drücken beendet die Sitzung.\n"
                 + "• Keine feste Antwortzahl. Nach zehn Minuten pausiert der Test. Der Schlüssel bleibt gespeichert.\n"
                 + "• Ohne frisches freigegebenes Bild gilt der Spielstand als „Nicht sicher erkennbar“.\n"
                 + "• Die Schaltfläche „Jarvis beenden“ schließt Mikrofon und Verbindung. Der OpenAI-Modus braucht keinen GitHub- oder Claude-Schlüssel.");
-        if (openAi) {
-            if (previewTts != null) { previewTts.shutdown(); previewTts = null; previewReady = false; }
-            if (elevenPreview != null) elevenPreview.stop();
-        }
+        updateVoiceNote();
     }
 
     private void providerText(android.widget.TextView view, boolean openAi, String text) {
@@ -298,6 +300,9 @@ public class SettingsActivity extends AppCompatActivity {
 
         b.elevenKeyField.setText(prefs.elevenKey());
         b.elevenVoiceField.setText(prefs.rawElevenVoice());
+        b.elevenModelField.setText(prefs.rawElevenModel());
+        bindVoiceSystem();
+        bindElevenSliders();
         b.previewVoice.setOnClickListener(v -> preview());
         b.pocketTry.setOnClickListener(v -> tryPocket());
         if (PocketTrial.downloaded(this)) b.pocketTry.setText("Offline-Stimme anhören (schon geladen)");
@@ -309,11 +314,134 @@ public class SettingsActivity extends AppCompatActivity {
         loadPreviewEngine(active);
     }
 
+    private void bindVoiceSystem() {
+        final String[] values = {SpeechRoute.OPENAI, SpeechRoute.ELEVEN, SpeechRoute.LOCAL};
+        final String[] labels = {
+                "OpenAI-Stimme",
+                "ElevenLabs (Gabor – original)",
+                "Handy-Stimme (offline)"
+        };
+        b.voiceSystemDropdown.setSimpleItems(labels);
+        String current = prefs.voiceSystem();
+        int selected = 2;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(current)) selected = i;
+        b.voiceSystemDropdown.setText(labels[selected], false);
+        b.voiceSystemDropdown.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= values.length) return;
+            prefs.setVoiceSystem(values[position]);
+            updateVoiceNote();
+            refreshService();
+        });
+        setSlider(b.sliderOpenAiTokens, prefs.openAiTokenLimit() / 10000f);
+        b.openAiTokenValue.setText(tokenLimitText(prefs.openAiTokenLimit()));
+        b.sliderOpenAiTokens.setLabelFormatter(v -> tokenLimitText(Math.round(v) * 10000));
+        b.sliderOpenAiTokens.addOnChangeListener((s, value, fromUser) -> {
+            int tokens = Math.round(value) * 10000;
+            b.openAiTokenValue.setText(tokenLimitText(tokens));
+            if (fromUser) prefs.setOpenAiTokenLimit(tokens);
+        });
+        setSlider(b.sliderElevenChars, prefs.elevenCharLimit() / 1000f);
+        b.elevenCharValue.setText(charLimitText(prefs.elevenCharLimit()));
+        b.sliderElevenChars.setLabelFormatter(v -> charLimitText(Math.round(v) * 1000));
+        b.sliderElevenChars.addOnChangeListener((s, value, fromUser) -> {
+            int chars = Math.round(value) * 1000;
+            b.elevenCharValue.setText(charLimitText(chars));
+            if (fromUser) prefs.setElevenCharLimit(chars);
+        });
+        updateVoiceNote();
+    }
+
+    /** Werte nach einer Sicherung neu anzeigen, ohne die Regler erneut zu verbinden. */
+    private void refreshVoiceControls() {
+        final String[] values = {SpeechRoute.OPENAI, SpeechRoute.ELEVEN, SpeechRoute.LOCAL};
+        final String[] labels = {"OpenAI-Stimme", "ElevenLabs (Gabor – original)", "Handy-Stimme (offline)"};
+        String current = prefs.voiceSystem();
+        int selected = 2;
+        for (int i = 0; i < values.length; i++) if (values[i].equals(current)) selected = i;
+        b.voiceSystemDropdown.setText(labels[selected], false);
+        setSlider(b.sliderOpenAiTokens, prefs.openAiTokenLimit() / 10000f);
+        b.openAiTokenValue.setText(tokenLimitText(prefs.openAiTokenLimit()));
+        setSlider(b.sliderElevenChars, prefs.elevenCharLimit() / 1000f);
+        b.elevenCharValue.setText(charLimitText(prefs.elevenCharLimit()));
+        setSlider(b.sliderElevenSpeed, prefs.elevenSpeed());
+        setSlider(b.sliderElevenStability, prefs.elevenStability());
+        setSlider(b.sliderElevenSimilarity, prefs.elevenSimilarity());
+        setSlider(b.sliderElevenStyle, prefs.elevenStyle());
+        b.elevenSpeedValue.setText(decimal(prefs.elevenSpeed()));
+        b.elevenStabilityValue.setText(decimal(prefs.elevenStability()));
+        b.elevenSimilarityValue.setText(decimal(prefs.elevenSimilarity()));
+        b.elevenStyleValue.setText(decimal(prefs.elevenStyle()));
+        b.switchElevenBoost.setOnCheckedChangeListener(null);
+        b.switchElevenBoost.setChecked(prefs.elevenSpeakerBoost());
+        b.switchElevenBoost.setOnCheckedChangeListener((v, on) -> prefs.setElevenSpeakerBoost(on));
+        updateVoiceNote();
+    }
+
+    private void bindElevenSliders() {
+        setSlider(b.sliderElevenSpeed, prefs.elevenSpeed());
+        setSlider(b.sliderElevenStability, prefs.elevenStability());
+        setSlider(b.sliderElevenSimilarity, prefs.elevenSimilarity());
+        setSlider(b.sliderElevenStyle, prefs.elevenStyle());
+        b.elevenSpeedValue.setText(decimal(prefs.elevenSpeed()));
+        b.elevenStabilityValue.setText(decimal(prefs.elevenStability()));
+        b.elevenSimilarityValue.setText(decimal(prefs.elevenSimilarity()));
+        b.elevenStyleValue.setText(decimal(prefs.elevenStyle()));
+        b.switchElevenBoost.setChecked(prefs.elevenSpeakerBoost());
+        b.sliderElevenSpeed.addOnChangeListener((s, value, fromUser) -> {
+            b.elevenSpeedValue.setText(decimal(value));
+            if (fromUser) prefs.setElevenSpeed(value);
+        });
+        b.sliderElevenStability.addOnChangeListener((s, value, fromUser) -> {
+            b.elevenStabilityValue.setText(decimal(value));
+            if (fromUser) prefs.setElevenStability(value);
+        });
+        b.sliderElevenSimilarity.addOnChangeListener((s, value, fromUser) -> {
+            b.elevenSimilarityValue.setText(decimal(value));
+            if (fromUser) prefs.setElevenSimilarity(value);
+        });
+        b.sliderElevenStyle.addOnChangeListener((s, value, fromUser) -> {
+            b.elevenStyleValue.setText(decimal(value));
+            if (fromUser) prefs.setElevenStyle(value);
+        });
+        b.switchElevenBoost.setOnCheckedChangeListener((v, on) -> prefs.setElevenSpeakerBoost(on));
+    }
+
+    private void updateVoiceNote() {
+        if (b.voiceRouteNote == null) return;
+        SpeechRoute.Engine engine = SpeechRoute.choose(prefs.openAiSelected(), prefs.voiceSystem(), !prefs.elevenKey().isEmpty());
+        String route;
+        if (!prefs.openAiSelected() && SpeechRoute.OPENAI.equals(prefs.voiceSystem())) {
+            route = "OpenAI-Stimme gibt es nur mit dem Anbieter OpenAI. Solange Claude gewählt ist, spricht die Handy-Stimme.";
+        } else if (prefs.openAiSelected() && engine != SpeechRoute.Engine.OPENAI) {
+            route = "OpenAI liefert nur Text. Gesprochen wird "
+                    + (engine == SpeechRoute.Engine.ELEVEN ? "mit ElevenLabs" : "mit der Handy-Stimme")
+                    + ". OpenAI-Audio wird nicht erzeugt. Heute: " + prefs.openAiTokensToday(JarvisService.today())
+                    + " Tokens, " + prefs.elevenCharsToday(JarvisService.today()) + " ElevenLabs-Zeichen.";
+        } else if (engine == SpeechRoute.Engine.ELEVEN) {
+            route = "ElevenLabs spricht das Profil " + ElevenVoice.PROFILE_NAME
+                    + ". Fällt der Dienst aus, übernimmt die Handy-Stimme. Heute: "
+                    + prefs.elevenCharsToday(JarvisService.today()) + " Zeichen.";
+        } else if (prefs.openAiSelected()) {
+            route = "OpenAI spricht mit der eigenen Stimme. Heute: " + prefs.openAiTokensToday(JarvisService.today()) + " Tokens.";
+        } else {
+            route = "Claude antwortet, die Handy-Stimme spricht. ElevenLabs und die OpenAI-Stimme wählst du oben.";
+        }
+        b.voiceRouteNote.setText(route);
+    }
+
+    private static String tokenLimitText(int tokens) {
+        return tokens <= 0 ? "aus" : tokens + " Tokens";
+    }
+
+    private static String charLimitText(int chars) {
+        return chars <= 0 ? "aus" : chars + " Zeichen";
+    }
+
     private void preview() {
         saveTextFields();
         if (!prefs.elevenKey().isEmpty()) {
             showResult(b.voiceResult, "Premium-Stimme wird geladen …");
-            elevenPreview.speak(prefs.elevenKey(), prefs.elevenVoice(), PREVIEW_TEXT, prefs.rate(), new ElevenTts.Listener() {
+            elevenPreview.speak(prefs.elevenKey(), prefs.elevenProfile(), PREVIEW_TEXT, new ElevenTts.Listener() {
                 @Override public void onStart() { showResult(b.voiceResult, "✓ Premium-Stimme aktiv."); }
                 @Override public void onDone() { }
                 @Override public void onError(String message) { showResult(b.voiceResult, "✗ " + message); }
@@ -694,6 +822,8 @@ public class SettingsActivity extends AppCompatActivity {
         if (openAiKeyField != null) openAiKeyField.setText(prefs.openAiKey());
         b.modelField.setText(prefs.rawModel());
         b.elevenVoiceField.setText(prefs.rawElevenVoice());
+        b.elevenModelField.setText(prefs.rawElevenModel());
+        refreshVoiceControls();
         b.switchListen.setChecked(prefs.alwaysListen());
         setSlider(b.sliderSensitivity, prefs.sensitivity());
         b.switchEarcon.setChecked(prefs.earcon());
@@ -771,6 +901,8 @@ public class SettingsActivity extends AppCompatActivity {
         b.githubTokenLayout.setHelperText(prefs.githubTokenPreview());
         prefs.setElevenKey(text(b.elevenKeyField));
         prefs.setElevenVoice(text(b.elevenVoiceField));
+        prefs.setElevenModel(text(b.elevenModelField));
+        updateVoiceNote();
         if (openAiKeyField != null) prefs.setOpenAiKey(openAiKeyField.getText().toString());
         showCredentialsError();
         Backup.autoSave(this, prefs);

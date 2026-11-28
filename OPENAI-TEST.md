@@ -1,3 +1,26 @@
+# OpenAI Realtime, getrennte Stimme, frische TFT-Bilder
+
+## Diese Fassung
+
+Anbieter und Stimme sind getrennt.
+
+- **Anbieter:** OpenAI Realtime oder Claude. In dieser Test-App ist OpenAI der Standard. Ohne Claude-Schlüssel läuft das Gespräch über OpenAI. Claude bleibt zuschaltbar und ist nicht Voraussetzung.
+- **Stimme:** OpenAI-Stimme, ElevenLabs oder Handy-Stimme. Standard bei ElevenLabs ist **Gabor – original**: Stimme `GLj2KbcVkkaJyMhHtPCU`, Modell `eleven_flash_v2_5`, Tempo 0,90, Stabilität 0,35, Ähnlichkeit 0,90, Stil 0,25, Speaker-Boost an. Alle Werte stehen in den Einstellungen.
+- **OpenAI + ElevenLabs oder Handy-Stimme:** OpenAI liefert nur Text (`output_modalities: ["text"]`). Die App spricht den Text extern. OpenAI-Ausgabe-Audio wird nicht angefordert.
+- **Unterbrechen:** Losreden bricht die laufende Wiedergabe ab, auch bei ElevenLabs und der Handy-Stimme. Die Sitzung merkt sich das Gespräch für Folgefragen.
+- **TFT:** Frische Bilder laufen weiter über denselben Mitschnitt. Ohne frisches Bild gilt „Nicht sicher erkennbar“.
+- **Schlüssel:** AES-256-GCM über den Android-Keystore. Klartext aus älteren Einstellungen wird nach dem erfolgreichen Lesen der verschlüsselten Kopie entfernt.
+- **Kosten:** OpenAI-Tokens standardmäßig 200.000 am Tag, ElevenLabs 8.000 Zeichen am Tag, Claude weiter über die bisherige Tagesgrenze. 0 schaltet die jeweilige Grenze aus. Erreicht ein Limit, startet keine weitere kostenpflichtige Anfrage dieser Art; ElevenLabs fällt dann auf die Handy-Stimme zurück.
+- **Tests:** Unit-Tests sprechen nur mit einem lokalen Schein-Server. Der Emulator setzt keinen API-Schlüssel und schaltet Anbieter und Stimme ohne Netz um.
+
+### Was diese Fassung nicht ist
+
+- Der Signierschlüssel von **1.0.179-test** liegt nicht vor. Die CI von `feature/openai-realtime-tft-vision` hat für Build 179 bei jedem Lauf einen neuen Schlüssel erzeugt und danach gelöscht. Diese Fassung behält die Paket-ID `de.art.jarvis.openaitest` und eine höhere Versionsnummer (mindestens 194). **Sie installiert sich nicht über 1.0.179-test**, solange der alte Schlüssel fehlt. Es wird kein neuer Schlüssel erfunden und ins Repo gelegt. Vor dem Installieren die alte App **Jarvis OpenAI Test** entfernen, nicht die Produktiv-App `de.art.jarvis`. Auch der nächste CI-Lauf signiert wieder mit einem flüchtigen Schlüssel, der nicht für das darauffolgende Update wiederverwendet wird.
+- Kein Live-Anruf bei OpenAI, Claude oder ElevenLabs in dieser Prüfung. Mikrofon, Echo, echte TFT-Bilder auf dem S24 Ultra und die echte Stimme Gabor sind damit nicht abgenommen.
+- Die OpenAI-Sitzung endet nach zehn Minuten und verbindet sich nicht von selbst neu. Das Token-Limit ist eine lokale Bremse, kein Kontingent bei OpenAI.
+- Websuche, GitHub-Wünsche, Termux-Agent und dauerhaftes Gedächtnis bleiben an Claude gebunden und sind im OpenAI-Modus aus.
+- Eingabe-Audio von OpenAI (das Mikrofon) bleibt kostenpflichtig. Gespart wird das Ausgabe-Audio, wenn eine externe Stimme spricht.
+
 # OpenAI Realtime und frische TFT-Bilder – Test zu #93
 
 Nur der Zweig `feature/openai-realtime-tft-vision` baut diese Variante mit
@@ -8,8 +31,9 @@ Die automatische Update-Suche über andere Testzweige ist für diese Variante au
 ## Auf dem Handy
 
 1. Die Test-APK dieses Zweigs installieren, neben der bisherigen App. Für den Test nur einen Assistenten starten.
-2. Einstellungen öffnen, **OpenAI-API-Schlüssel (nur auf diesem Handy)** ausfüllen und
-   **OpenAI Realtime verwenden (Test)** einschalten. Schlüssel nie in Chat, GitHub oder Fehlerberichte schreiben.
+2. Einstellungen öffnen, **OpenAI-API-Schlüssel (nur auf diesem Handy)** ausfüllen.
+   **Anbieter: OpenAI Realtime** ist in dieser Test-App der Standard; ausgeschaltet heißt Claude.
+   Darunter das **Stimmsystem** wählen. Schlüssel nie in Chat, GitHub oder Fehlerberichte schreiben.
 3. Zum Startbildschirm zurück, Kern antippen und Mikrofon erlauben. Die OpenAI-Testvariante fragt ab
    Android 14 über den normalen Systemdialog den **gesamten Bildschirm** an, damit der Wechsel von Jarvis
    zu TFT mit erfasst wird. Ohne Zustimmung gibt es keine Spielbilder; eine verweigerte Freigabe wird respektiert.

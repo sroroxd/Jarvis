@@ -246,11 +246,13 @@ public class CredentialsTest {
         try {
             InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
                 for (int id : new int[]{R.id.keyLayout, R.id.modelLayout, R.id.testKey, R.id.speechControlCard,
-                        R.id.voiceCard, R.id.wishesCard, R.id.agentCard, R.id.memoryCard, R.id.metaHint,
+                        R.id.wishesCard, R.id.agentCard, R.id.memoryCard, R.id.metaHint,
                         R.id.metaInfo, R.id.metaUpdate, R.id.switchProactive, R.id.switchGameThink}) {
                     assertEquals("Claude-Funktion im OpenAI-Modus verborgen: " + id,
                             android.view.View.GONE, activity.findViewById(id).getVisibility());
                 }
+                assertEquals("Stimme bleibt im OpenAI-Modus wählbar", android.view.View.VISIBLE,
+                        activity.findViewById(R.id.voiceCard).getVisibility());
                 assertEquals(android.view.View.VISIBLE, activity.findViewById(R.id.openAiKeyInput).getVisibility());
                 android.widget.EditText key = activity.findViewById(R.id.openAiKeyInput);
                 assertTrue("API-Schlüssel standardmäßig maskiert", key.getTransformationMethod()

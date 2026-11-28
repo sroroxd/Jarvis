@@ -43,6 +43,8 @@ final class OpenAiRealtimeClient implements AutoCloseable {
     private String imageItem = "";
     private boolean responsePending;
     private boolean cancelPending;
+    /** true: OpenAI erzeugt Audio. false: nur Text, kein Ausgabe-Audio. */
+    private boolean audioOut = true;
 
     OpenAiRealtimeClient(Listener listener) {
         this(new OkHttpClient.Builder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
@@ -57,10 +59,15 @@ final class OpenAiRealtimeClient implements AutoCloseable {
     }
 
     synchronized void start(String key) {
+        start(key, true);
+    }
+
+    synchronized void start(String key, boolean speakWithOpenAi) {
         if (closed || tokenCall != null || socket != null) return;
+        audioOut = speakWithOpenAi;
         try {
             Request request = new Request.Builder().url(tokenUrl).header("Authorization", "Bearer " + key)
-                    .post(RequestBody.create(RealtimeProtocol.secretRequest().toString(), JSON)).build();
+                    .post(RequestBody.create(RealtimeProtocol.secretRequest(audioOut).toString(), JSON)).build();
             tokenCall = http.newCall(request);
             tokenCall.enqueue(new Callback() {
                 @Override public void onFailure(Call call, IOException e) { fail(RealtimeProtocol.error(0, RealtimeProtocol.connectionCode(e))); }
@@ -86,7 +93,7 @@ final class OpenAiRealtimeClient implements AutoCloseable {
                 synchronized (OpenAiRealtimeClient.this) {
                     if (closed) { webSocket.cancel(); return; }
                     socket = webSocket;
-                    try { send(new JSONObject().put("type", "session.update").put("session", RealtimeProtocol.session())); }
+                    try { send(new JSONObject().put("type", "session.update").put("session", RealtimeProtocol.session(audioOut))); }
                     catch (Exception e) { fail("OpenAI-Sitzung konnte nicht konfiguriert werden."); }
                 }
             }
@@ -120,7 +127,7 @@ final class OpenAiRealtimeClient implements AutoCloseable {
             assistantItem = "";
             responsePending = true;
             cancelPending = false;
-            send(new JSONObject().put("type", "response.create"));
+            send(RealtimeProtocol.responseCreate(audioOut));
             return !closed;
         } catch (Exception e) { fail("Die Bildanfrage konnte nicht gesendet werden."); }
         return false;
@@ -141,7 +148,9 @@ final class OpenAiRealtimeClient implements AutoCloseable {
                 if (!responseId.isEmpty()) cancelled.add(responseId);
                 send(new JSONObject().put("type", "response.cancel"));
             }
-            if (!assistantItem.isEmpty()) send(new JSONObject().put("type", "conversation.item.truncate")
+            // Truncate gilt für Audio. Bei reinem Text bleibt der schon erzeugte Text im Gespräch,
+            // damit eine Folgefrage den Zusammenhang behält. Ungesprochener Rest wird lokal verworfen.
+            if (audioOut && !assistantItem.isEmpty()) send(new JSONObject().put("type", "conversation.item.truncate")
                     .put("item_id", assistantItem).put("content_index", contentIndex).put("audio_end_ms", Math.max(0, playedMs)));
             responseId = ""; assistantItem = "";
         } catch (Exception e) { fail("Die Antwort konnte nicht sauber unterbrochen werden."); }
@@ -171,6 +180,13 @@ final class OpenAiRealtimeClient implements AutoCloseable {
                     break;
                 case "response.output_audio_transcript.delta":
                     if (active(event)) listener.transcript(event.optString("delta"));
+                    break;
+                case "response.output_text.delta":
+                case "response.text.delta":
+                    if (!active(event)) break;
+                    if (event.has("item_id")) assistantItem = event.optString("item_id");
+                    contentIndex = event.optInt("content_index", contentIndex);
+                    listener.transcript(event.optString("delta"));
                     break;
                 case "response.done":
                     JSONObject response = event.getJSONObject("response");

@@ -13,7 +13,8 @@ public final class Prefs {
     /**
      * Standard-Stimmen für die Handy-Sprachausgabe, in dieser Reihenfolge gesucht:
      * Miro (deutsch, männlich – Arts Wahl) → Thorsten (deutsch, männlich) → Alan (britisch, Notlösung).
-     * Premium (ElevenLabs „Daniel“) hat Vorrang, sobald ein ElevenLabs-Schlüssel eingetragen ist.
+     * Die Ausgabe wählt {@link #voiceSystem()} getrennt vom KI-Anbieter. ElevenLabs nutzt
+     * standardmäßig das Profil „Gabor – original“.
      */
     public static final String[] DEFAULT_VOICE_HINTS = {"miro", "thorsten", "alan"};
     public static final float DEFAULT_RATE = 0.95f;
@@ -34,9 +35,26 @@ public final class Prefs {
 
     public String credentialsError() { return secrets.error(); }
 
-    /** Ausschließlich die getrennte OpenAI-Test-App darf diesen Provider aktivieren. */
-    public boolean openAiSelected() { return BuildConfig.OPENAI_TEST && sp.getBoolean("openai_selected", false); }
+    /**
+     * OpenAI Realtime. In der OpenAI-Test-App ist das der Standard, damit die App ohne Claude-Schlüssel läuft.
+     * Claude bleibt als zweiter Anbieter wählbar.
+     */
+    public boolean openAiSelected() { return BuildConfig.OPENAI_TEST && sp.getBoolean("openai_selected", true); }
     public void setOpenAiSelected(boolean selected) { sp.edit().putBoolean("openai_selected", BuildConfig.OPENAI_TEST && selected).apply(); }
+
+    /** {@code openai}, {@code eleven} oder {@code local}. Leer heißt: bisheriges Verhalten beibehalten. */
+    public String voiceSystem() {
+        String stored = sp.getString("voice_system", "").trim();
+        if (!stored.isEmpty()) return SpeechRoute.normalize(stored);
+        if (openAiSelected()) return SpeechRoute.OPENAI;
+        if (pocketVoice()) return SpeechRoute.LOCAL;
+        if (!elevenKey().isEmpty()) return SpeechRoute.ELEVEN;
+        return SpeechRoute.LOCAL;
+    }
+
+    public void setVoiceSystem(String value) {
+        sp.edit().putString("voice_system", SpeechRoute.normalize(value)).apply();
+    }
     public String openAiKey() { return secrets.read("openai_key"); }
     public void setOpenAiKey(String value) { secrets.write("openai_key", Text.cleanKey(value)); }
     public boolean selectedProviderReady() { return !(openAiSelected() ? openAiKey() : apiKey()).isEmpty(); }
@@ -141,10 +159,78 @@ public final class Prefs {
         secrets.write("eleven_key", Text.cleanKey(value));
     }
 
-    /** Stimmen-ID; leer = Standard („Daniel“, britisch, ruhig). */
+    /** Stimmen-ID; leer = „Gabor – original“. */
     public String elevenVoice() {
         String v = sp.getString("eleven_voice", "").trim();
-        return v.isEmpty() ? ElevenTts.DEFAULT_VOICE : v;
+        return v.isEmpty() ? ElevenVoice.VOICE_ID : v;
+    }
+
+    public String rawElevenModel() {
+        return sp.getString("eleven_model", "").trim();
+    }
+
+    public String elevenModel() {
+        String model = rawElevenModel();
+        return model.isEmpty() ? ElevenVoice.MODEL : model;
+    }
+
+    public void setElevenModel(String value) {
+        sp.edit().putString("eleven_model", value == null ? "" : value.trim()).apply();
+    }
+
+    public float elevenSpeed() { return sp.getFloat("eleven_speed", ElevenVoice.SPEED); }
+    public void setElevenSpeed(float value) { sp.edit().putFloat("eleven_speed", UsageGuard.clampSpeed(value)).apply(); }
+    public float elevenStability() { return sp.getFloat("eleven_stability", ElevenVoice.STABILITY); }
+    public void setElevenStability(float value) { sp.edit().putFloat("eleven_stability", UsageGuard.clamp01(value)).apply(); }
+    public float elevenSimilarity() { return sp.getFloat("eleven_similarity", ElevenVoice.SIMILARITY); }
+    public void setElevenSimilarity(float value) { sp.edit().putFloat("eleven_similarity", UsageGuard.clamp01(value)).apply(); }
+    public float elevenStyle() { return sp.getFloat("eleven_style", ElevenVoice.STYLE); }
+    public void setElevenStyle(float value) { sp.edit().putFloat("eleven_style", UsageGuard.clamp01(value)).apply(); }
+    public boolean elevenSpeakerBoost() { return sp.getBoolean("eleven_boost", ElevenVoice.SPEAKER_BOOST); }
+    public void setElevenSpeakerBoost(boolean value) { sp.edit().putBoolean("eleven_boost", value).apply(); }
+
+    public ElevenVoice.Profile elevenProfile() {
+        return ElevenVoice.sanitize(rawElevenVoice(), sp.getString("eleven_model", ""),
+                elevenSpeed(), elevenStability(), elevenSimilarity(), elevenStyle(), elevenSpeakerBoost());
+    }
+
+    public int openAiTokenLimit() { return sp.getInt("openai_token_limit", UsageGuard.DEFAULT_OPENAI_TOKENS); }
+    public void setOpenAiTokenLimit(int tokens) { sp.edit().putInt("openai_token_limit", UsageGuard.nonNegative(tokens)).apply(); }
+    public int elevenCharLimit() { return sp.getInt("eleven_char_limit", UsageGuard.DEFAULT_ELEVEN_CHARS); }
+    public void setElevenCharLimit(int chars) { sp.edit().putInt("eleven_char_limit", UsageGuard.nonNegative(chars)).apply(); }
+
+    public long openAiTokensToday(String day) {
+        return day.equals(sp.getString("openai_token_day", "")) ? sp.getLong("openai_tokens", 0L) : 0L;
+    }
+
+    public void addOpenAiTokens(String day, long tokens) {
+        if (tokens <= 0) return;
+        synchronized (COST_LOCK) {
+            boolean same = day.equals(sp.getString("openai_token_day", ""));
+            long sum = (same ? sp.getLong("openai_tokens", 0L) : 0L) + tokens;
+            sp.edit().putString("openai_token_day", day).putLong("openai_tokens", sum).apply();
+        }
+    }
+
+    public boolean openAiOverTokenLimit(String day) {
+        return UsageGuard.over(openAiTokensToday(day), openAiTokenLimit());
+    }
+
+    public int elevenCharsToday(String day) {
+        return day.equals(sp.getString("eleven_char_day", "")) ? sp.getInt("eleven_chars", 0) : 0;
+    }
+
+    public void addElevenChars(String day, int chars) {
+        if (chars <= 0) return;
+        synchronized (COST_LOCK) {
+            boolean same = day.equals(sp.getString("eleven_char_day", ""));
+            int sum = (same ? sp.getInt("eleven_chars", 0) : 0) + chars;
+            sp.edit().putString("eleven_char_day", day).putInt("eleven_chars", sum).apply();
+        }
+    }
+
+    public boolean elevenOverCharLimit(String day) {
+        return UsageGuard.over(elevenCharsToday(day), elevenCharLimit());
     }
 
     public String rawElevenVoice() {

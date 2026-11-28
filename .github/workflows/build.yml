@@ -52,7 +52,11 @@ jobs:
           set -o pipefail
           variant=""
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then variant="-PtestApp"; fi
-          if [ "$GITHUB_REF" = "refs/heads/feature/openai-realtime-tft-vision" ]; then variant="-PtestApp -PopenAiTest"; fi
+          # Dieselbe Paket-ID wie JARVIS 1.0.179-test: de.art.jarvis.openaitest.
+          case "$GITHUB_REF" in
+            refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e)
+              variant="-PtestApp -PopenAiTest" ;;
+          esac
           if ! gradle --no-daemon $variant :wakeword:test testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee build.log; then
             msg=$(grep -E "error:|FAILED|AssertionError|expected|What went wrong" build.log | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')
             echo "::error title=Build oder Tests fehlgeschlagen::$msg"

@@ -85,8 +85,8 @@ if vorne | grep -q SettingsActivity; then
   sleep 2
   # „Sprechpause“ gibt es schon lange: ist es sichtbar, hat das Auslesen funktioniert – dann ist ein fehlendes
   # neues Bedienelement ein echter Fehler. Ist selbst „Sprechpause“ nicht auslesbar, lag es am Emulator (nur Hinweis).
-  if grep -qF "Sprechpause" shots/einstellungen_ui.txt; then
-    for label in "Tagesgrenze"; do
+  if grep -qF "Sprechpause" shots/einstellungen_ui.txt || grep -qF "Stimmsystem" shots/einstellungen_ui.txt; then
+    for label in "Tagesgrenze" "Stimmsystem" "Gabor" "ElevenLabs-Zeichen" "OpenAI-Token"; do
       if grep -qF "$label" shots/einstellungen_ui.txt; then
         say "  Einstellung vorhanden: $label"
       else
@@ -341,6 +341,28 @@ except Exception:
     say "Hinweis: Update-Weg nicht geprüft (GitHub-API antwortete HTTP $relcode – meist die Abfragegrenze ohne Anmeldung)"
   fi
   rm -f /tmp/release.json
+fi
+
+# Anbieter und Stimme umschalten, ohne Netz und ohne bezahlten API-Aufruf.
+if [ "$PKG" = de.art.jarvis.openaitest ]; then
+  say "Anbieter und Stimme ohne Netz:"
+  adb shell am start -n "$ACT" --es testanbieter claude --es teststimme local > /dev/null 2>&1
+  sleep 2
+  adb shell am start -n "$ACT" --es testanbieter openai --es teststimme eleven --ez testelevenkey true > /dev/null 2>&1
+  sleep 2
+  adb shell am start -n "$ACT" --es testanbieter openai --es teststimme openai > /dev/null 2>&1
+  sleep 2
+  routes=$(adb logcat -d -s JarvisTest:I 2>/dev/null | grep -E "anbieter:|wahl:" || true)
+  echo "$routes" | tee -a "$report"
+  echo "$routes" | grep -q "anbieter: claude" || { say "FEHLER Anbieter Claude nicht gesetzt"; uifail=1; }
+  echo "$routes" | grep -q "wahl: local aufloesung: LOCAL text: false" || { say "FEHLER lokale Stimme nicht gesetzt"; uifail=1; }
+  echo "$routes" | grep -q "anbieter: openai" || { say "FEHLER Anbieter OpenAI nicht gesetzt"; uifail=1; }
+  echo "$routes" | grep -q "wahl: eleven aufloesung: ELEVEN text: true" || { say "FEHLER ElevenLabs-Textweg nicht gesetzt"; uifail=1; }
+  echo "$routes" | grep -q "wahl: openai aufloesung: OPENAI text: false" || { say "FEHLER OpenAI-Stimme nicht gesetzt"; uifail=1; }
+  if adb logcat -d 2>/dev/null | grep -E "api\.(openai|elevenlabs)\.com" >/dev/null; then
+    say "FEHLER: Umschalten hat einen bezahlten API-Host berührt"
+    uifail=1
+  fi
 fi
 
 # ---------------------------------------------------------------- Auswertung

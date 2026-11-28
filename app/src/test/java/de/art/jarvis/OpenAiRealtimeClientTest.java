@@ -225,4 +225,46 @@ public class OpenAiRealtimeClientTest {
             } finally { client.close(); }
         } finally { http.dispatcher().executorService().shutdownNow(); http.connectionPool().evictAll(); }
     }
+
+    @Test public void textmodusSendetKeinAudioUndKeinTruncate() throws Exception {
+        OkHttpClient http = new OkHttpClient.Builder().retryOnConnectionFailure(false).build();
+        Events listener = new Events();
+        BlockingQueue<String> sent = new LinkedBlockingQueue<>();
+        BlockingQueue<WebSocket> sockets = new LinkedBlockingQueue<>();
+        try (MockWebServer server = new MockWebServer()) {
+            server.enqueue(new MockResponse().setBody("{\"value\":\"ek_local-test\"}"));
+            server.enqueue(new MockResponse().withWebSocketUpgrade(new WebSocketListener() {
+                @Override public void onOpen(WebSocket ws, Response r) { sockets.add(ws); }
+                @Override public void onMessage(WebSocket ws, String text) {
+                    sent.add(text);
+                    try {
+                        if (new JSONObject(text).getString("type").equals("session.update")) ws.send("{\"type\":\"session.updated\"}");
+                    } catch (Exception ignored) {}
+                }
+            }));
+            OpenAiRealtimeClient client = new OpenAiRealtimeClient(http, server.url("/client_secrets").toString(),
+                    server.url("/realtime").toString().replace("http://", "ws://"), listener);
+            try {
+                client.start("local-test-only", false);
+                assertEquals("ready", listener.next());
+                String tokenBody = server.takeRequest(5, TimeUnit.SECONDS).getBody().readUtf8();
+                assertTrue(tokenBody.contains("\"text\""));
+                assertFalse(tokenBody.contains("\"voice\""));
+                JSONObject update = new JSONObject(sent.poll(5, TimeUnit.SECONDS));
+                assertEquals("text", update.getJSONObject("session").getJSONArray("output_modalities").getString(0));
+                assertFalse(update.toString().contains("\"voice\""));
+                assertTrue(client.respond(null, false));
+                assertEquals("conversation.item.create", new JSONObject(sent.poll(5, TimeUnit.SECONDS)).getString("type"));
+                JSONObject create = new JSONObject(sent.poll(5, TimeUnit.SECONDS));
+                assertEquals("text", create.getJSONObject("response").getJSONArray("output_modalities").getString(0));
+                WebSocket ws = sockets.poll(5, TimeUnit.SECONDS);
+                ws.send("{\"type\":\"response.created\",\"response\":{\"id\":\"t1\"}}");
+                ws.send("{\"type\":\"response.output_text.delta\",\"response_id\":\"t1\",\"item_id\":\"item1\",\"delta\":\"Guten Abend.\"}");
+                assertEquals("text:Guten Abend.", listener.next());
+                client.interrupt(0);
+                assertEquals("response.cancel", new JSONObject(sent.poll(5, TimeUnit.SECONDS)).getString("type"));
+                assertNull("Textmodus schneidet kein Audio ab", sent.poll(1, TimeUnit.SECONDS));
+            } finally { client.close(); }
+        } finally { http.dispatcher().executorService().shutdownNow(); http.connectionPool().evictAll(); }
+    }
 }

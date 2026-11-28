@@ -1,6 +1,6 @@
 # Jarvis
 
-Persönlicher Android-Assistent für das Galaxy S24 Ultra – mit Claude als Gehirn. Hört zu, sobald man losredet, sieht den Bildschirm und antwortet mit Stimme. Hauptaufgabe: Live-Coach für Teamfight Tactics, der sich in jeder Planungsphase von selbst meldet. Lange Aufgaben übernimmt ein Agent auf dem Handy (Claude Code in Termux).
+Persönlicher Android-Assistent für das Galaxy S24 Ultra. Hört zu, sobald man losredet, sieht den Bildschirm und antwortet mit Stimme. Der KI-Anbieter und die Stimme sind getrennt wählbar: OpenAI Realtime oder Claude, dazu die OpenAI-Stimme, ElevenLabs oder die Handy-Stimme. Die App läuft ohne Claude-Schlüssel, sobald OpenAI eingetragen ist. Hauptaufgabe: Live-Coach für Teamfight Tactics. Lange Aufgaben übernimmt ein Agent auf dem Handy (Claude Code in Termux), wenn Claude der Anbieter ist.
 
 ## Herunterladen
 
@@ -63,9 +63,13 @@ Begriffe wie im deutschen Client: Phase, Stufe, Händler, Taktikerleben, Attribu
 
 ## Stimme
 
-**Handy-Stimme (offline):** Jarvis sucht in dieser Reihenfolge: **Miro** → **Thorsten** (deutsch, männlich) → **Alan** (britisch). Deutsche Stimmen in SherpaTTS herunterladen (z. B. „de_DE miro high“). Engine, Stimme, Tempo, Tonhöhe und Sprechpause in den Einstellungen („Probe hören“). „Sir“ spricht sie englisch aus.
+Anbieter und Stimme stellt man getrennt ein. Unter **Stimmsystem**:
 
-**Premium (optional):** ElevenLabs-Schlüssel eintragen, Standardstimme „Daniel“ (Multilingual v2). Fällt ElevenLabs aus, spricht Jarvis mit der Handy-Stimme weiter.
+- **OpenAI-Stimme** – nur zusammen mit OpenAI Realtime. OpenAI erzeugt dann selbst den Ton.
+- **ElevenLabs** – Standardprofil **Gabor – original** (Stimme `GLj2KbcVkkaJyMhHtPCU`, Modell `eleven_flash_v2_5`, Tempo 0,90, Stabilität 0,35, Ähnlichkeit 0,90, Stil 0,25, Speaker-Boost an). Tempo, Stabilität, Ähnlichkeit, Stil, Boost, Modell und Stimmen-ID sind in den Einstellungen änderbar. Ist OpenAI der Anbieter, kommt von dort nur Text; das Audio von OpenAI wird nicht erzeugt.
+- **Handy-Stimme (offline):** Android-Sprachausgabe, Reihenfolge **Miro** → **Thorsten** → **Alan**. „Sir“ spricht sie englisch aus. Die Offline-Probe (Pocket TTS) bleibt zusätzlich wählbar.
+
+Fällt ElevenLabs aus oder ist das Zeichenlimit erreicht, spricht die Handy-Stimme weiter, ohne einen weiteren ElevenLabs-Aufruf. OpenAI hat ein Tageslimit für Tokens (Standard 200.000, 0 = aus). Beides steht in den Einstellungen.
 
 ## „Jarvis“-Erkennung zum Unterbrechen
 

@@ -16,6 +16,9 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -24,10 +27,9 @@ import java.util.concurrent.Executors;
  * spricht Jarvis mit der Stimme des Handys weiter.
  */
 final class ElevenTts {
-    /** Standard: „Daniel“ – britisch, tief, ruhig und präzise (ElevenLabs-Fertigstimme). */
-    static final String DEFAULT_VOICE = "onwK4e9ZLuTAKqWW03F9";
-    /** Schnellstes ElevenLabs-Modell mit Deutsch (vorher „multilingual_v2“: natürlicher, aber deutlich langsamer). */
-    static final String MODEL = "eleven_flash_v2_5";
+    /** Standardprofil „Gabor – original“. */
+    static final String DEFAULT_VOICE = ElevenVoice.VOICE_ID;
+    static final String MODEL = ElevenVoice.MODEL;
 
     interface Listener {
         void onStart();
@@ -42,30 +44,77 @@ final class ElevenTts {
     /** Im Telefonmodus (Dauergespräch) als Sprachkommunikation abspielen, damit die Echo-Unterdrückung greift. */
     private int usage = AudioAttributes.USAGE_ASSISTANT;
     private int generation;
+    private final ArrayDeque<Pending> queue = new ArrayDeque<>();
+    private boolean busy;
+    /** Welcher Sprechvorgang den Slot belegt. Ein abgebrochener Vorgang gibt ihn nur selbst frei. */
+    private int ownerGen = -1;
+
+    private static final class Pending {
+        final int gen;
+        final String apiKey;
+        final ElevenVoice.Profile profile;
+        final String text;
+        final Listener listener;
+
+        Pending(int gen, String apiKey, ElevenVoice.Profile profile, String text, Listener listener) {
+            this.gen = gen;
+            this.apiKey = apiKey;
+            this.profile = profile;
+            this.text = text;
+            this.listener = listener;
+        }
+    }
 
     ElevenTts(Context context) {
         this.context = context.getApplicationContext();
     }
 
-    void speak(String apiKey, String voiceId, String text, float rate, Listener listener) {
+    /** Eine Ansage: bricht laufende Wiedergabe ab. */
+    void speak(String apiKey, ElevenVoice.Profile profile, String text, Listener listener) {
         stop();
-        final int gen = ++generation;
-        final String voice = voiceId == null || voiceId.trim().isEmpty() ? DEFAULT_VOICE : voiceId.trim();
-        final float speed = Math.max(0.7f, Math.min(1.2f, rate));
+        enqueue(apiKey, profile, text, listener);
+    }
+
+    /** Hängt einen Satz an, ohne den vorigen abzubrechen. */
+    void enqueue(String apiKey, ElevenVoice.Profile profile, String text, Listener listener) {
+        synchronized (queue) {
+            queue.add(new Pending(generation, apiKey, profile == null ? ElevenVoice.gabor() : profile, text, listener));
+        }
+        pump();
+    }
+
+    /** Noch nicht begonnene Sätze, zum Vorlesen mit der lokalen Stimme. */
+    List<String> cancelPending() {
+        List<String> left = new ArrayList<>();
+        synchronized (queue) {
+            for (Pending pending : queue) left.add(pending.text);
+            queue.clear();
+        }
+        return left;
+    }
+
+    private void pump() {
+        final Pending next;
+        synchronized (queue) {
+            if (busy) return;
+            next = queue.poll();
+            if (next == null) return;
+            busy = true;
+            ownerGen = next.gen;
+        }
+        final int gen = next.gen;
         executor.execute(() -> {
             HttpURLConnection conn = null;
+            String error = null;
+            File out = null;
             try {
-                JSONObject settings = new JSONObject()
-                        .put("stability", 0.6)
-                        .put("similarity_boost", 0.8)
-                        .put("speed", speed);
-                JSONObject body = new JSONObject()
-                        .put("text", text)
-                        .put("model_id", MODEL)
-                        .put("voice_settings", settings);
+                if (gen != generation) {
+                    main.post(() -> releaseSlot(gen));
+                    return;
+                }
+                JSONObject body = ElevenVoice.request(next.text, next.profile);
                 byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
-
-                conn = (HttpURLConnection) new URL("https://api.elevenlabs.io/v1/text-to-speech/" + voice
+                conn = (HttpURLConnection) new URL("https://api.elevenlabs.io/v1/text-to-speech/" + next.profile.voiceId
                         + "?output_format=mp3_44100_128").openConnection();
                 conn.setRequestMethod("POST");
                 conn.setConnectTimeout(10000);
@@ -74,37 +123,50 @@ final class ElevenTts {
                 conn.setFixedLengthStreamingMode(payload.length);
                 conn.setRequestProperty("content-type", "application/json");
                 conn.setRequestProperty("accept", "audio/mpeg");
-                conn.setRequestProperty("xi-api-key", apiKey);
+                conn.setRequestProperty("xi-api-key", next.apiKey);
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(payload);
                 }
                 int code = conn.getResponseCode();
-                if (code < 200 || code >= 300) {
-                    final String msg = describeError(code, readText(conn.getErrorStream()));
-                    main.post(() -> {
-                        if (gen == generation) listener.onError(msg);
-                    });
+                if (code < 200 || code >= 300) error = describeError(code, readText(conn.getErrorStream()));
+                else {
+                    out = new File(context.getCacheDir(), "jarvis_stimme_" + gen + ".mp3");
+                    try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(out)) {
+                        byte[] buf = new byte[8192];
+                        int n;
+                        while ((n = in.read(buf)) != -1) fos.write(buf, 0, n);
+                    }
+                }
+            } catch (Exception e) {
+                error = "ElevenLabs nicht erreichbar.";
+            }
+            final String failure = error;
+            final File file = out;
+            main.post(() -> {
+                if (gen != generation) {
+                    releaseSlot(gen);
                     return;
                 }
-                File out = new File(context.getCacheDir(), "jarvis_stimme.mp3");
-                try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(out)) {
-                    byte[] buf = new byte[8192];
-                    int n;
-                    while ((n = in.read(buf)) != -1) fos.write(buf, 0, n);
+                if (failure != null) {
+                    releaseSlot(gen);
+                    next.listener.onError(failure);
+                    return;
                 }
-                main.post(() -> {
-                    if (gen == generation) play(out, listener);
-                });
-            } catch (Exception e) {
-                main.post(() -> {
-                    if (gen == generation) listener.onError("ElevenLabs nicht erreichbar.");
-                });
-            }
-            // Kein disconnect(): Verbindung bleibt offen und wird wiederverwendet.
+                play(file, gen, next.listener);
+            });
         });
     }
 
-    private void play(File file, Listener listener) {
+    private void releaseSlot(int gen) {
+        synchronized (queue) {
+            if (ownerGen != gen) return;
+            busy = false;
+            ownerGen = -1;
+        }
+        pump();
+    }
+
+    private void play(File file, int gen, Listener listener) {
         try {
             MediaPlayer mp = new MediaPlayer();
             mp.setAudioAttributes(new AudioAttributes.Builder()
@@ -114,20 +176,27 @@ final class ElevenTts {
             mp.setDataSource(file.getAbsolutePath());
             mp.setOnCompletionListener(p -> {
                 release();
+                if (gen != generation) return;
+                releaseSlot(gen);
                 listener.onDone();
             });
             mp.setOnErrorListener((p, what, extra) -> {
                 release();
+                if (gen != generation) return true;
+                releaseSlot(gen);
                 listener.onError("Wiedergabe fehlgeschlagen.");
                 return true;
             });
-            mp.prepare();
-            player = mp;
-            mp.start();
-            listener.onStart();
+        mp.prepare();
+        player = mp;
+        mp.start();
+        listener.onStart();
         } catch (Exception e) {
             release();
-            listener.onError("Wiedergabe fehlgeschlagen.");
+            if (gen == generation) {
+                releaseSlot(gen);
+                listener.onError("Wiedergabe fehlgeschlagen.");
+            }
         }
     }
 
@@ -137,8 +206,16 @@ final class ElevenTts {
 
     /** Bricht Laden und Wiedergabe ab (z. B. wenn Art aufs J tippt). */
     void stop() {
+        int playing = ownerGen;
+        boolean hadPlayer = player != null;
         generation++;
+        synchronized (queue) {
+            queue.clear();
+        }
         release();
+        // Ein laufender Download gibt den Slot selbst frei. Eine laufende Wiedergabe nicht mehr,
+        // weil der Abschluss nach release() nicht zuverlässig kommt.
+        if (hadPlayer) releaseSlot(playing);
     }
 
     private void release() {

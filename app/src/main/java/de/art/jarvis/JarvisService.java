@@ -205,6 +205,9 @@ public class JarvisService extends Service {
     private ScreenGrabber grabber;
     private OpenAiSession openAi;
     private boolean appliedOpenAi;
+    private boolean appliedTextOnly;
+    private int externalGen = -1;
+    private boolean elevenFallback;
     private SpeechRecognizer recognizer;
     private TextToSpeech tts;
     private boolean ttsReady;
@@ -418,8 +421,10 @@ public class JarvisService extends Service {
             proactiveScheduled = false;
             releaseRecognizer();
             bargeIn.stop(null);
-            if (!appliedOpenAi) {
+            boolean textOnly = SpeechRoute.textOnly(true, prefs.voiceSystem(), !prefs.elevenKey().isEmpty());
+            if (!appliedOpenAi || textOnly != appliedTextOnly) {
                 appliedOpenAi = true;
+                appliedTextOnly = textOnly;
                 requestId++;
                 stopSpeaking();
                 startOpenAi();
@@ -429,6 +434,7 @@ public class JarvisService extends Service {
         }
         if (appliedOpenAi) {
             appliedOpenAi = false;
+            appliedTextOnly = false;
             if (openAi != null) openAi.close();
             openAi = null;
             setState(State.IDLE);
@@ -1557,7 +1563,8 @@ public class JarvisService extends Service {
                 withTools, prefs.agentReady());
         // Satzweise sprechen, während Claude noch schreibt (Handy-Stimme). ElevenLabs bekommt die Antwort weiter am
         // Stück – dort wäre jeder Satz eine eigene Anfrage.
-        final StreamSpeech stream = !prefs.elevenKey().isEmpty() && !pocketWanted() ? null : new StreamSpeech(id);
+        // ElevenLabs bekommt die Antwort am Stück. Handy- und Offline-Stimme sprechen Satz für Satz.
+        final StreamSpeech stream = currentEngine() == SpeechRoute.Engine.ELEVEN ? null : new StreamSpeech(id);
         ClaudeClient.Callback callback = new ClaudeClient.Callback() {
             @Override
             public void onResult(String answer) {
@@ -1895,6 +1902,7 @@ public class JarvisService extends Service {
         queuedUtterances = 0;
         moreComing = streaming;
         pendingSpeech = null;
+        elevenFallback = false;
         return speechGen;
     }
 
@@ -1993,22 +2001,30 @@ public class JarvisService extends Service {
         }
         caption(clean);
         publishExchange(null, clean);
-        // Offline-Stimme, wenn Art sie gewählt hat – sonst Premium-Stimme (ElevenLabs), wenn eingerichtet,
-        // sonst die Stimme des Handys.
-        if (pocketWanted()) {
-            speakPocket(clean, gen, true);
+        // Stimme unabhängig vom Anbieter: ElevenLabs, sonst Offline-Stimme, sonst die Handy-Stimme.
+        if (currentEngine() == SpeechRoute.Engine.ELEVEN) {
+            speakPremium(clean, gen);
             return;
         }
-        if (!prefs.elevenKey().isEmpty()) {
-            speakPremium(clean, gen);
+        if (pocketWanted()) {
+            speakPocket(clean, gen, true);
             return;
         }
         speakDevice(clean, gen, true);
     }
 
     private void speakPremium(String clean, int gen) {
+        if (prefs.elevenOverCharLimit(today())) {
+            if (!elevenWarned) {
+                elevenWarned = true;
+                statusBriefly("ElevenLabs-Tageslimit erreicht. Ich spreche mit der Handy-Stimme weiter.");
+            }
+            speakDevice(clean, gen, true);
+            return;
+        }
+        prefs.addElevenChars(today(), clean.length());
         setState(State.SPEAKING);
-        eleven.speak(prefs.elevenKey(), prefs.elevenVoice(), clean, prefs.rate(), new ElevenTts.Listener() {
+        eleven.speak(prefs.elevenKey(), prefs.elevenProfile(), clean, new ElevenTts.Listener() {
             @Override public void onStart() { onVoiceStarted(); }
 
             @Override
@@ -2068,6 +2084,7 @@ public class JarvisService extends Service {
             setState(State.IDLE); notifyUi(); return;
         }
         stopSpeaking();
+        boolean external = SpeechRoute.textOnly(true, prefs.voiceSystem(), !prefs.elevenKey().isEmpty());
         openAi = new OpenAiSession(new OpenAiSession.Frames() {
             @Override public ScreenGrabber.FreshFrame capture(long requestedAt) {
                 ScreenGrabber current = grabber;
@@ -2083,8 +2100,81 @@ public class JarvisService extends Service {
             @Override public void answer(String text) {
                 if (running && prefs.openAiSelected()) { publishExchange(null, text); caption(text); }
             }
-        });
+            @Override public void externalBegin() { JarvisService.this.externalBegin(); }
+            @Override public void externalSentence(String text) { JarvisService.this.externalSentence(text); }
+            @Override public void externalFinish() { JarvisService.this.externalFinish(); }
+            @Override public void stopSpeech() { stopSpeaking(); }
+            @Override public boolean overTokenLimit() { return prefs.openAiOverTokenLimit(today()); }
+            @Override public void noteTokens(long input, long output) { prefs.addOpenAiTokens(today(), input + output); }
+        }, external);
         openAi.start(prefs.openAiKey());
+    }
+
+    /** Erster Satz einer OpenAI-Textantwort. Die Sitzung bleibt offen, die Stimme ist extern. */
+    private void externalBegin() {
+        if (tts != null) tts.stop();
+        eleven.stop();
+        if (pocket != null) pocket.stop();
+        externalGen = newSpeech(true);
+    }
+
+    private void externalSentence(String text) {
+        if (externalGen != speechGen) return;
+        String clean = Text.cleanForSpeech(text);
+        if (clean.isEmpty()) return;
+        caption(clean);
+        if (currentEngine() == SpeechRoute.Engine.ELEVEN && !elevenFallback) {
+            if (prefs.elevenOverCharLimit(today())) {
+                elevenFallback = true;
+                if (!elevenWarned) {
+                    elevenWarned = true;
+                    statusBriefly("ElevenLabs-Tageslimit erreicht. Ich spreche mit der Handy-Stimme weiter.");
+                }
+            } else {
+                prefs.addElevenChars(today(), clean.length());
+                queuedUtterances++;
+                setState(State.SPEAKING);
+                final String spoken = clean;
+                eleven.enqueue(prefs.elevenKey(), prefs.elevenProfile(), spoken, new ElevenTts.Listener() {
+                    @Override public void onStart() { if (externalGen == speechGen) onVoiceStarted(); }
+                    @Override public void onDone() {
+                        if (externalGen != speechGen) return;
+                        if (queuedUtterances > 0) queuedUtterances--;
+                        speechDone(externalGen);
+                    }
+                    @Override public void onError(String message) {
+                        if (externalGen != speechGen) return;
+                        elevenFallback = true;
+                        java.util.List<String> rest = eleven.cancelPending();
+                        if (queuedUtterances > 0) queuedUtterances--;
+                        if (!elevenWarned) {
+                            elevenWarned = true;
+                            statusBriefly(message + " Ich spreche mit der Handy-Stimme weiter.");
+                        }
+                        speakDevice(spoken, externalGen, true);
+                        for (String pending : rest) speakDevice(pending, externalGen, false);
+                    }
+                });
+                return;
+            }
+        }
+        if (pocketWanted()) {
+            speakPocket(clean, externalGen, false);
+            return;
+        }
+        speakDevice(clean, externalGen, queuedUtterances == 0);
+    }
+
+    private void externalFinish() {
+        if (externalGen != speechGen) {
+            if (prefs.openAiSelected() && openAi != null && !openAi.isClosed()) {
+                setState(State.LISTENING);
+                notifyUi();
+            }
+            return;
+        }
+        moreComing = false;
+        speechDone(speechGen);
     }
 
     /** flush: erster Satz eines Vorgangs (verdrängt Älteres); sonst hinten anstellen. */
@@ -2138,8 +2228,9 @@ public class JarvisService extends Service {
 
     // ---------------------------------------------------------------- Offline-Stimme (Pocket TTS)
 
-    /** Hat Art die Offline-Stimme gewählt, liegt das Modell da, und hat sie bisher nicht versagt? */
+    /** Lokale Offline-Stimme, nur wenn die Stimmauswahl nicht ElevenLabs oder OpenAI-Audio ist. */
     private boolean pocketWanted() {
+        if (currentEngine() != SpeechRoute.Engine.LOCAL) return false;
         if (pocketFailed || !prefs.pocketVoice() || !PocketTrial.downloaded(this)) return false;
         return pocketSpeaker().usable();
     }
@@ -2193,9 +2284,18 @@ public class JarvisService extends Service {
     private void onSpeechFinished() {
         testLog("sprache fertig");
         lastExchangeAt = SystemClock.elapsedRealtime();
-        if (state == State.SPEAKING) setState(State.IDLE);
         subtitles.hideAfter(CAPTION_LINGER_MS);
+        if (prefs.openAiSelected() && openAi != null && !openAi.isClosed()) {
+            setState(State.LISTENING);
+            notifyUi();
+            return;
+        }
+        if (state == State.SPEAKING) setState(State.IDLE);
         scheduleRelisten(RELISTEN_DELAY_MS);
+    }
+
+    private SpeechRoute.Engine currentEngine() {
+        return SpeechRoute.choose(prefs.openAiSelected(), prefs.voiceSystem(), !prefs.elevenKey().isEmpty());
     }
 
     // ---------------------------------------------------------------- Benachrichtigung
