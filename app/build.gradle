@@ -2,8 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
-// Fassung 1.0.197-test, derselbe Update-Schlüssel wie 196. Die Release-Überschrift
-// liest den versionCode aus der APK.
+// Fassung 1.0.197-test, derselbe Update-Schlüssel wie 196.
+// Die Release-Überschrift liest den versionCode aus der APK.
 // Zweig, aus dem gebaut wurde – die Test-App fragt damit auf GitHub nach einer neueren Version.
 def branchName = (System.getenv('GITHUB_REF_NAME') ?: '').replaceAll('[^A-Za-z0-9._/-]', '')
 
