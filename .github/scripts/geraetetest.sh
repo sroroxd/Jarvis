@@ -47,6 +47,14 @@ fi
 adb logcat -c
 adb logcat -b crash -c || true
 
+# Genau ein Symbol im App-Drawer. Ein zweiter MAIN/LAUNCHER-Filter wäre ein weiteres Icon.
+launcher_n=$(adb shell dumpsys package "$PKG" | grep -c 'Category: "android.intent.category.LAUNCHER"' || true)
+if [ "${launcher_n:-0}" -ne 1 ]; then
+  say "FEHLER: Launcher-Einträge $launcher_n, erwartet genau 1"
+  exit 1
+fi
+say "Launcher-Einträge: 1"
+
 adb shell am start -W -n "$ACT" >> "$report" 2>&1
 sleep 6
 dialoge_weg

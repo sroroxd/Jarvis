@@ -5,29 +5,30 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
-import android.graphics.Typeface;
 import android.os.SystemClock;
 import android.util.AttributeSet;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
 /**
- * Der große Sprechen-Knopf im Stil eines Arc-Reaktors: leuchtender Kern, drehende Ringe.
- * Jeder Zustand hat eigene Farbe und Bewegung – beim Zuhören pulsiert er mit der Stimme.
+ * Der große runde Sprechen-Knopf: gelber Blitz auf Schwarz.
+ * Bereit leuchtet, Zuhören pulsiert, Nachdenken hat einen violetten Ring, Sprechen eine gelbe Ringwelle.
  */
 public class ReactorView extends View {
     public enum Mode { OFF, IDLE, LISTENING, THINKING, SPEAKING }
 
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint corePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint arcPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint tickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint pulsePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint boltPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint facePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint sparkPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path boltPath = new Path();
+    private final Path sparkPath = new Path();
     private final RectF arcRect = new RectF();
     private final long start = SystemClock.uptimeMillis();
 
@@ -38,7 +39,6 @@ public class ReactorView extends View {
     private float targetLevel;
     private String label = "STARTEN";
 
-    private RadialGradient coreShader;
     private RadialGradient glowShader;
     private int shaderColor;
     private float shaderRadius;
@@ -51,15 +51,14 @@ public class ReactorView extends View {
         super(context, attrs);
         color = Palette.off(context);
         ringPaint.setStyle(Paint.Style.STROKE);
-        arcPaint.setStyle(Paint.Style.STROKE);
-        arcPaint.setStrokeCap(Paint.Cap.ROUND);
-        tickPaint.setStyle(Paint.Style.STROKE);
-        tickPaint.setStrokeCap(Paint.Cap.ROUND);
         pulsePaint.setStyle(Paint.Style.STROKE);
-        textPaint.setTextAlign(Paint.Align.CENTER);
-        textPaint.setColor(Color.WHITE);
-        textPaint.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        textPaint.setLetterSpacing(0.18f);
+        boltPaint.setStyle(Paint.Style.FILL);
+        boltPaint.setColor(BOLT);
+        facePaint.setStyle(Paint.Style.FILL);
+        facePaint.setColor(FACE);
+        facePaint.setStrokeCap(Paint.Cap.ROUND);
+        sparkPaint.setStyle(Paint.Style.FILL);
+        sparkPaint.setColor(BOLT);
         setClickable(true);
         setFocusable(true);
         setContentDescription("Blitzchen starten");
@@ -131,6 +130,9 @@ public class ReactorView extends View {
         if (visibility == VISIBLE) invalidate();
     }
 
+    private static final int BOLT = 0xFFFFE600;
+    private static final int FACE = 0xFF1A1400;
+
     @Override
     protected void onDraw(Canvas canvas) {
         float t = (SystemClock.uptimeMillis() - start) / 1000f;
@@ -139,79 +141,51 @@ public class ReactorView extends View {
         float r = Math.min(cx, cy) * 0.94f;
         if (r <= 0) return;
 
-        // Stimme glätten, damit der Kern nicht zappelt.
         level += (targetLevel - level) * 0.25f;
         boolean off = mode == Mode.OFF;
-        float breathe = off ? 0f : (float) (0.5 + 0.5 * Math.sin(t * (mode == Mode.SPEAKING ? 5.2 : 1.6)));
-        float energy;
-        switch (mode) {
-            case LISTENING: energy = 0.55f + 0.45f * level; break;
-            case SPEAKING: energy = 0.45f + 0.35f * breathe; break;
-            case THINKING: energy = 0.5f + 0.2f * breathe; break;
-            case IDLE: energy = 0.32f + 0.12f * breathe; break;
-            default: energy = 0.12f;
-        }
-        ensureShaders(r);
+        boolean listen = mode == Mode.LISTENING;
+        boolean think = mode == Mode.THINKING;
+        boolean speak = mode == Mode.SPEAKING;
+        float breathe = off ? 0f : (float) (0.5 + 0.5 * Math.sin(t * (listen ? 3.4 : speak ? 2.2 : 1.6)));
+        int glow = think ? color : BOLT;
+        ensureShaders(r, glow);
 
-        // 1. Weicher Schein hinter allem
-        glowPaint.setShader(glowShader);
-        glowPaint.setAlpha((int) (255 * Math.min(1f, 0.35f + energy * 0.65f)));
-        canvas.drawCircle(cx, cy, r, glowPaint);
-
-        // 2. Äußerer Skalenring mit Strichen, dreht sich langsam
-        float tickSpin = t * (mode == Mode.THINKING ? 40f : 6f);
-        tickPaint.setColor(withAlpha(color, off ? 70 : 150));
-        tickPaint.setStrokeWidth(r * 0.012f);
-        canvas.save();
-        canvas.rotate(tickSpin, cx, cy);
-        for (int i = 0; i < 72; i++) {
-            float len = (i % 6 == 0) ? r * 0.06f : r * 0.03f;
-            canvas.drawLine(cx, cy - r * 0.97f, cx, cy - r * 0.97f + len, tickPaint);
-            canvas.rotate(5f, cx, cy);
-        }
-        canvas.restore();
-
-        // 3. Segmentierter Ring (drei Bögen), dreht gegenläufig – beim Nachdenken schnell
-        float arcSpin = -t * (mode == Mode.THINKING ? 220f : mode == Mode.LISTENING ? 60f : 18f);
-        float arcR = r * 0.80f;
-        arcRect.set(cx - arcR, cy - arcR, cx + arcR, cy + arcR);
-        arcPaint.setStrokeWidth(r * 0.045f);
-        arcPaint.setColor(withAlpha(color, off ? 90 : 220));
-        for (int i = 0; i < 3; i++) {
-            canvas.drawArc(arcRect, arcSpin + i * 120f, 78f, false, arcPaint);
+        if (!off) {
+            float energy = listen ? 0.55f + 0.45f * Math.max(level, breathe)
+                    : speak ? 0.4f + 0.35f * breathe
+                    : think ? 0.35f
+                    : 0.42f + 0.18f * breathe;
+            glowPaint.setShader(glowShader);
+            glowPaint.setAlpha((int) (255 * energy));
+            canvas.drawCircle(cx, cy, r, glowPaint);
         }
 
-        // 4. Feiner Innenring
-        ringPaint.setStrokeWidth(r * 0.012f);
-        ringPaint.setColor(withAlpha(color, off ? 60 : 140));
-        canvas.drawCircle(cx, cy, r * 0.66f, ringPaint);
-
-        // 5. Pulswellen beim Zuhören und Sprechen
-        if (mode == Mode.LISTENING || mode == Mode.SPEAKING) {
-            for (int i = 0; i < 2; i++) {
-                float phase = ((t * (mode == Mode.LISTENING ? 0.9f : 1.3f)) + i * 0.5f) % 1f;
-                float pr = r * (0.5f + 0.45f * phase);
-                pulsePaint.setStrokeWidth(r * (0.02f + 0.03f * level));
-                pulsePaint.setColor(withAlpha(color, (int) (170 * (1f - phase))));
-                canvas.drawCircle(cx, cy, pr, pulsePaint);
+        if (speak) {
+            for (int i = 0; i < 3; i++) {
+                float phase = ((t * 0.7f) + i * 0.33f) % 1f;
+                pulsePaint.setStrokeWidth(r * 0.035f);
+                pulsePaint.setColor(withAlpha(BOLT, (int) (200 * (1f - phase))));
+                canvas.drawCircle(cx, cy, r * (0.62f + 0.34f * phase), pulsePaint);
             }
+        } else if (listen) {
+            float phase = (float) (0.5 + 0.5 * Math.sin(t * 4.2));
+            pulsePaint.setStrokeWidth(r * (0.03f + 0.02f * level));
+            pulsePaint.setColor(withAlpha(BOLT, (int) (90 + 120 * phase)));
+            canvas.drawCircle(cx, cy, r * (0.72f + 0.08f * phase + 0.06f * level), pulsePaint);
         }
 
-        // 6. Leuchtender Kern
-        float coreR = r * (0.46f + 0.06f * (mode == Mode.LISTENING ? level : breathe * 0.5f));
-        corePaint.setShader(coreShader);
-        corePaint.setAlpha(off ? 150 : 255);
-        canvas.save();
-        float scale = coreR / (r * 0.46f);
-        canvas.scale(scale, scale, cx, cy);
-        canvas.drawCircle(cx, cy, r * 0.46f, corePaint);
-        canvas.restore();
+        if (think) {
+            float ringR = r * 0.78f;
+            ringPaint.setStrokeWidth(r * 0.06f);
+            ringPaint.setColor(withAlpha(color, 235));
+            canvas.drawCircle(cx, cy, ringR, ringPaint);
+        }
 
-        // 7. Beschriftung
-        textPaint.setTextSize(r * 0.095f);
-        textPaint.setAlpha(off ? 200 : 240);
-        float ty = cy - (textPaint.descent() + textPaint.ascent()) / 2f;
-        canvas.drawText(label, cx, ty, textPaint);
+        float boltScale = r * (0.70f + (listen ? 0.05f * breathe : 0f));
+        boltPaint.setAlpha(off ? 120 : 255);
+        sparkPaint.setAlpha(off ? 80 : 255);
+        facePaint.setAlpha(off ? 140 : 255);
+        drawBolt(canvas, cx, cy, boltScale);
 
         // Genau EIN geplanter Takt: Ruft jemand von außen invalidate() (die Startseite aktualisiert sich laufend),
         // darf daraus keine zweite Schleife werden. Mit postInvalidateDelayed stapelten sich die Schleifen –
@@ -250,32 +224,63 @@ public class ReactorView extends View {
         }
     }
 
-    /** Farbverläufe nur neu bauen, wenn sich Farbe oder Größe ändert. */
-    private void ensureShaders(float r) {
-        if (coreShader != null && shaderColor == color && shaderRadius == r) return;
+    /** Schein nur neu bauen, wenn sich Farbe oder Größe ändert. */
+    private void ensureShaders(float r, int glow) {
+        if (glowShader != null && shaderColor == glow && shaderRadius == r) return;
         float cx = getWidth() / 2f;
         float cy = getHeight() / 2f;
-        int light = blend(color, Color.WHITE, 0.75f);
-        int dark = blend(color, Color.BLACK, 0.55f);
-        coreShader = new RadialGradient(cx, cy, r * 0.46f,
-                new int[]{light, blend(color, Color.WHITE, 0.25f), color, dark},
-                new float[]{0f, 0.35f, 0.75f, 1f}, Shader.TileMode.CLAMP);
         glowShader = new RadialGradient(cx, cy, r,
-                new int[]{withAlpha(color, 150), withAlpha(color, 60), withAlpha(color, 0)},
-                new float[]{0.3f, 0.65f, 1f}, Shader.TileMode.CLAMP);
-        shaderColor = color;
+                new int[]{withAlpha(glow, 150), withAlpha(glow, 50), withAlpha(glow, 0)},
+                new float[]{0.15f, 0.55f, 1f}, Shader.TileMode.CLAMP);
+        shaderColor = glow;
         shaderRadius = r;
+    }
+
+    /** Blitz mit Gesicht und zwei Funken. s ist die halbe Höhe der Figur. */
+    private void drawBolt(Canvas canvas, float cx, float cy, float s) {
+        float[][] p = {
+                {0.22f, -0.86f},
+                {-0.22f, -0.05f},
+                {0.08f, -0.05f},
+                {-0.32f, 0.90f},
+                {0.48f, -0.16f},
+                {0.12f, -0.16f},
+                {0.52f, -0.80f},
+        };
+        boltPath.reset();
+        boltPath.moveTo(cx + p[0][0] * s, cy + p[0][1] * s);
+        for (int i = 1; i < p.length; i++) {
+            boltPath.lineTo(cx + p[i][0] * s, cy + p[i][1] * s);
+        }
+        boltPath.close();
+        canvas.drawPath(boltPath, boltPaint);
+        canvas.drawCircle(cx - 0.06f * s, cy - 0.28f * s, s * 0.055f, facePaint);
+        canvas.drawCircle(cx + 0.16f * s, cy - 0.34f * s, s * 0.055f, facePaint);
+        facePaint.setStyle(Paint.Style.STROKE);
+        facePaint.setStrokeWidth(s * 0.04f);
+        arcRect.set(cx - 0.08f * s, cy - 0.22f * s, cx + 0.22f * s, cy + 0.02f * s);
+        canvas.drawArc(arcRect, 18f, 146f, false, facePaint);
+        facePaint.setStyle(Paint.Style.FILL);
+        sparkPaint.setColor(BOLT);
+        drawSpark(canvas, cx + 0.62f * s, cy - 0.78f * s, s * 0.11f);
+        drawSpark(canvas, cx + 0.82f * s, cy - 0.50f * s, s * 0.07f);
+    }
+
+    private void drawSpark(Canvas canvas, float x, float y, float r) {
+        sparkPath.reset();
+        sparkPath.moveTo(x, y - r);
+        sparkPath.lineTo(x + r * 0.28f, y - r * 0.28f);
+        sparkPath.lineTo(x + r, y);
+        sparkPath.lineTo(x + r * 0.28f, y + r * 0.28f);
+        sparkPath.lineTo(x, y + r);
+        sparkPath.lineTo(x - r * 0.28f, y + r * 0.28f);
+        sparkPath.lineTo(x - r, y);
+        sparkPath.lineTo(x - r * 0.28f, y - r * 0.28f);
+        sparkPath.close();
+        canvas.drawPath(sparkPath, sparkPaint);
     }
 
     private static int withAlpha(int c, int alpha) {
         return Color.argb(Math.max(0, Math.min(255, alpha)), Color.red(c), Color.green(c), Color.blue(c));
-    }
-
-    private static int blend(int a, int b, float f) {
-        float g = 1f - f;
-        return Color.rgb(
-                (int) (Color.red(a) * g + Color.red(b) * f),
-                (int) (Color.green(a) * g + Color.green(b) * f),
-                (int) (Color.blue(a) * g + Color.blue(b) * f));
     }
 }

@@ -2325,9 +2325,9 @@ public class JarvisService extends Service {
         String text = prefs.alwaysListen() && !listenPaused
                 ? "Ich höre zu – einfach losreden."
                 : "Tippe auf „Sprechen“, um mit Blitzchen zu reden.";
-        Icon icon = Icon.createWithResource(this, R.drawable.ic_jarvis);
+        Icon icon = Icon.createWithResource(this, R.drawable.ic_bolt);
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_jarvis)
+                .setSmallIcon(R.drawable.ic_stat_bolt)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setContentIntent(open)

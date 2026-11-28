@@ -30,8 +30,8 @@
         <item name="colorOutlineVariant">@color/jarvis_outline_variant</item>
 
         <item name="android:windowBackground">@drawable/bg_screen</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:statusBarColor">@color/jarvis_background</item>
+        <item name="android:navigationBarColor">@color/jarvis_background</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
     </style>

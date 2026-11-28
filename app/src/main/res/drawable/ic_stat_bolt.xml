@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Statusleisten-Symbol: weiß auf transparent, Android färbt es selbst. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M62,18 L44,50 L56,50 L40,90 L74,46 L58,46 L76,20 Z" />
+</vector>

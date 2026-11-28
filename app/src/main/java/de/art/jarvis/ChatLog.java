@@ -21,10 +21,13 @@ final class ChatLog {
     static final class Entry {
         final boolean art;
         final String text;
+        /** Zeitpunkt des ersten Textes dieser Äußerung, für die Uhrzeit unter Blitzchens Antwort. */
+        final long at;
 
-        Entry(boolean art, String text) {
+        Entry(boolean art, String text, long at) {
             this.art = art;
             this.text = text;
+            this.at = at;
         }
     }
 
@@ -35,9 +38,9 @@ final class ChatLog {
         if (t.isEmpty()) return;
         Entry last = last();
         if (last != null && last.art) {
-            entries.set(entries.size() - 1, new Entry(true, t));
+            entries.set(entries.size() - 1, new Entry(true, t, last.at));
         } else {
-            add(new Entry(true, t));
+            add(new Entry(true, t, System.currentTimeMillis()));
         }
     }
 
@@ -46,9 +49,9 @@ final class ChatLog {
         if (t.isEmpty()) return;
         Entry last = last();
         if (last != null && !last.art && t.startsWith(last.text)) {
-            entries.set(entries.size() - 1, new Entry(false, t));
+            entries.set(entries.size() - 1, new Entry(false, t, last.at));
         } else {
-            add(new Entry(false, t));
+            add(new Entry(false, t, System.currentTimeMillis()));
         }
     }
 

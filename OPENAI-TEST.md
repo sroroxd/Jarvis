@@ -1,5 +1,9 @@
 # OpenAI Realtime, getrennte Stimme, frische TFT-Bilder
 
+## Aussehen
+
+Schwarzer Grund, ein gelber Blitz. Das Symbol (adaptiv, alte Dichten, monochrom für Android 13) zeigt den Blitz mit Gesicht und zwei Funken auf Schwarz. Auf dem Startbildschirm steht derselbe Blitz in der Kopfzeile neben „Blitzchen“. Nutzer-Blasen sind hell, Blitzchen-Blasen dunkelgrau mit Uhrzeit. Der runde Knopf unten leuchtet gelb, wenn er bereit ist, pulsiert gelb beim Zuhören, zeigt beim Nachdenken einen violetten Ring und den Text „BLITZCHEN DENKT NACH…“ und beim Sprechen eine gelbe Ringwelle. Es gibt nur einen Launcher-Eintrag. Zuhören, Spielmodus, Bildschirm, Einstellungen, Selbst-Update und die Anbieterwahl bleiben über die Schalter und das Menü erreichbar.
+
 ## Diese Fassung
 
 Anbieter und Stimme sind getrennt.

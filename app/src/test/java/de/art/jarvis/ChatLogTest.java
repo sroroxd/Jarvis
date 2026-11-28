@@ -45,6 +45,12 @@ public class ChatLogTest {
         log.jarvis("Du hast vierzig Gold, geh auf Stufe sieben.");
         assertEquals(2, log.size());
         assertEquals("Du hast vierzig Gold, geh auf Stufe sieben.", log.snapshot().get(1).text);
+        ChatLog again = new ChatLog();
+        again.jarvis("Es wird");
+        long first = again.snapshot().get(0).at;
+        again.jarvis("Es wird sonnig");
+        assertEquals(first, again.snapshot().get(0).at);
+        assertEquals("Es wird sonnig", again.snapshot().get(0).text);
     }
 
     @Test

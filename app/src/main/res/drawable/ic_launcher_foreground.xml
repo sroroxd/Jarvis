@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vordergrund des Blitz-Symbols: gelber Blitz, Gesicht, zwei Funken, leichtes Glühen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#33FFE600"
+        android:pathData="M28,54a26,28 0,1 0,52 0a26,28 0,1 0,-52 0z" />
+    <path
+        android:fillColor="#55FFE600"
+        android:pathData="M36,54a18,20 0,1 0,36 0a18,20 0,1 0,-36 0z" />
+    <path
+        android:fillColor="#FFE600"
+        android:pathData="M58,30 L46,50 L54,50 L44,78 L66,48 L56,48 L68,32 Z" />
+    <path
+        android:fillColor="#1A1400"
+        android:pathData="M49.7,44a1.8,1.8 0,1 0,3.6 0a1.8,1.8 0,1 0,-3.6 0z" />
+    <path
+        android:fillColor="#1A1400"
+        android:pathData="M56.7,42.6a1.8,1.8 0,1 0,3.6 0a1.8,1.8 0,1 0,-3.6 0z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M50,47 Q56,52 61,46"
+        android:strokeColor="#1A1400"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.4" />
+    <path
+        android:fillColor="#FFE600"
+        android:pathData="M74,30 L75.2,32.8 L78,34 L75.2,35.2 L74,38 L72.8,35.2 L70,34 L72.8,32.8 Z" />
+    <path
+        android:fillColor="#FFE600"
+        android:pathData="M80,39.2 L80.8,40.8 L82.4,41.6 L80.8,42.4 L80,44 L79.2,42.4 L77.6,41.6 L79.2,40.8 Z" />
+</vector>

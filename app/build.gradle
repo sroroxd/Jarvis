@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application'
 }
 
-// Fassung 1.0.198-test. Sichtbarer Name Blitzchen, Paket und Update-Kanal bleiben.
+// Fassung 1.0.199-test. Gelber Blitz auf Schwarz, ein Launcher-Eintrag. Paket und Update-Kanal bleiben.
 // Zweig, aus dem gebaut wurde – die Test-App fragt damit auf GitHub nach einer neueren Version.
 def branchName = (System.getenv('GITHUB_REF_NAME') ?: '').replaceAll('[^A-Za-z0-9._/-]', '')
 
@@ -45,8 +45,8 @@ android {
         applicationId openAiTest ? 'de.art.jarvis.openaitest' : testApp ? 'de.art.jarvis.test' : 'de.art.jarvis'
         minSdk 30
         targetSdk 35
-        versionCode 198
-        versionName testApp ? "1.0.198-test" : "1.0.198"
+        versionCode 199
+        versionName testApp ? "1.0.199-test" : "1.0.199"
         resValue 'string', 'app_name', 'Blitzchen'
         resValue 'string', 'listen_name', 'Blitzchen sprechen'
         buildConfigField 'boolean', 'TEST_APP', testApp ? 'true' : 'false'

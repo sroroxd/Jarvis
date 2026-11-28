@@ -393,9 +393,14 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             b.logScroll.setPadding(dp(32), compact ? 0 : dp(6), dp(32), 0);
             showOpenAiDetail();
         }
+        int side = compact ? reactorHeight : dp(220);
+        android.view.ViewGroup.LayoutParams bolt = b.reactor.getLayoutParams();
+        bolt.width = side;
+        bolt.height = side;
+        b.reactor.setLayoutParams(bolt);
         LinearLayout.LayoutParams reactor = (LinearLayout.LayoutParams) b.mainReactorContainer.getLayoutParams();
-        reactor.height = compact ? reactorHeight : 0;
-        reactor.weight = compact ? 0 : 1;
+        reactor.height = LinearLayout.LayoutParams.WRAP_CONTENT;
+        reactor.weight = 0;
         b.mainReactorContainer.setLayoutParams(reactor);
     }
 
@@ -441,7 +446,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
                     break;
                 case THINKING:
                     mode = ReactorView.Mode.THINKING;
-                    label = "DENKE …";
+                    label = "BLITZCHEN DENKT NACH…";
                     status = "Denke nach …";
                     detail = JarvisService.isScreenShared() ? "Mit Blick auf deinen Bildschirm." : "Einen Moment.";
                     break;
@@ -465,6 +470,14 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             }
         }
         b.reactor.setMode(mode, label);
+        String caption;
+        if (!running) caption = "TIPPE AUF DEN BLITZ";
+        else if (s == JarvisService.State.LISTENING) caption = "HÖRT ZU";
+        else if (s == JarvisService.State.THINKING) caption = "BLITZCHEN DENKT NACH…";
+        else if (s == JarvisService.State.SPEAKING) caption = "SPRICHT";
+        else caption = "BEREIT";
+        b.stateCaption.setText(caption);
+        b.stateCaption.setVisibility(compactWindow ? View.GONE : View.VISIBLE);
         b.statusText.setText(status);
         b.statusDetail.setText(detail);
         if (BuildConfig.OPENAI_TEST) {
@@ -521,10 +534,8 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         b.stopButton.setVisibility(running ? View.VISIBLE : View.INVISIBLE);
         if (demo != null) {
             ChatLog d = new ChatLog();
-            d.art("Wie stehe ich gerade?");
-            d.jarvis("Vierzig Gold, Stufe sechs, dein Brett ist stabil. Danach: Zinsen halten.");
-            d.art("Was soll ich in dieser Runde kaufen?");
-            d.jarvis("Kauf den zweiten Kämpfer und leg ihn auf die Bank. Danach: auf Stufe sechs gehen.");
+            d.art("Hey Blitzchen, wie wird das Wetter heute?");
+            d.jarvis("Es wird sonnig und warm, mit Höchstwerten um 24 °C.");
             renderLog(d.snapshot());
         } else {
             renderLog(JarvisService.log());
@@ -572,7 +583,18 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
     }
 
     private static void bindEntry(android.widget.TextView tv, ChatLog.Entry e) {
-        tv.setText(e.art ? "Sie: " + e.text : e.text); // Wunsch #45: „Sie“ statt „Du“, wie Jarvis Art anspricht
+        if (e.art) {
+            tv.setText(e.text);
+            return;
+        }
+        String time = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY)
+                .format(new java.util.Date(e.at));
+        String full = e.text + "\n" + time;
+        android.text.SpannableString span = new android.text.SpannableString(full);
+        int from = e.text.length() + 1;
+        span.setSpan(new android.text.style.RelativeSizeSpan(0.78f), from, full.length(), 0);
+        span.setSpan(new android.text.style.ForegroundColorSpan(0xFFB0B0B0), from, full.length(), 0);
+        tv.setText(span);
     }
 
     @Override

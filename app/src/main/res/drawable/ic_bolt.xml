@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kleiner gelber Blitz für Kopfzeile und den großen Knopf. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFE600"
+        android:pathData="M62,18 L44,50 L56,50 L40,90 L74,46 L58,46 L76,20 Z" />
+    <path
+        android:fillColor="#1A1400"
+        android:pathData="M49.2,40.5a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" />
+    <path
+        android:fillColor="#1A1400"
+        android:pathData="M59.2,38.8a2.3,2.3 0,1 0,4.6 0a2.3,2.3 0,1 0,-4.6 0z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M49,46 Q56.5,53 63.5,44.5"
+        android:strokeColor="#1A1400"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7" />
+</vector>

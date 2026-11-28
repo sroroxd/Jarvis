@@ -22,7 +22,7 @@ Jede Änderung auf `main` wird automatisch getestet und als neue APK veröffentl
 3. Das Feld **Modell** leer lassen: Claude Sonnet 5.5. Sparvariante: `claude-haiku-5-5`.
 4. Zurück zum Startbildschirm, auf den **Kern** tippen → Mikrofon, Mitteilungen und „Über anderen Apps anzeigen“ erlauben → **Gesamter Bildschirm** teilen.
 5. Einstellungen → Spielmodus: **„TFT automatisch erkennen“** (einmal „Nutzungsdatenzugriff“ erlauben) und **„Im Hintergrund weiterlaufen lassen“** (sonst beendet Samsung Jarvis gern mitten in der Partie).
-6. Optional: Seitentaste → Zweimal drücken → App öffnen → **Jarvis sprechen**.
+6. Optional: Seitentaste → Zweimal drücken → App öffnen → **Blitzchen**. Es gibt nur dieses eine Symbol.
 
 ## Bedienung
 
@@ -101,7 +101,7 @@ Modelle: `melspectrogram.onnx` und `embedding_model.onnx` (Apache 2.0), `jarvis.
 | `Wishes`, `WishSender` | Wünsche aus dem Gespräch als GitHub-Issues (doppelte werden erkannt) |
 | `Tools`, `Agenda` | Kalender lesen und Termine eintragen (Websuche läuft bei Anthropic) |
 | `AgentClient`, `AgentReply` | Brücke zum Agenten in Termux (`127.0.0.1`, Token) |
-| `ListenActivity` | Schnellstart „Jarvis sprechen“ (Seitentaste) |
+| `ListenActivity` | Kein zweites Symbol mehr; der einzige Launcher-Eintrag ist Blitzchen |
 | `Io` | Gemeinsame Netz-Hilfe |
 
 Layouts liegen in `app/src/main/res/layout`, Farben und Theme in `res/values`.
