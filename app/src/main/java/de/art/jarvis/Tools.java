@@ -118,8 +118,8 @@ final class Tools implements ClaudeClient.ToolRunner {
     }
 
     private static String noPermission() {
-        return "Jarvis hat keinen Zugriff auf den Kalender. Art muss ihn erlauben: Jarvis-App öffnen, auf den Kern tippen "
-                + "und den Kalenderzugriff bestätigen – oder in den Android-Einstellungen unter Apps → Jarvis → Berechtigungen.";
+        return "Blitzchen hat keinen Zugriff auf den Kalender. Art muss ihn erlauben: Blitzchen öffnen, auf den Kern tippen "
+                + "und den Kalenderzugriff bestätigen – oder in den Android-Einstellungen unter Apps → Blitzchen → Berechtigungen.";
     }
 
     private String readCalendar(JSONObject input) {

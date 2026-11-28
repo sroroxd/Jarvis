@@ -11,7 +11,8 @@ final class RealtimeProtocol {
     static final long MAX_FRAME_AGE_MS = 1500;
     static final long MAX_SESSION_MS = 10 * 60 * 1000L;
     /** Alltag: kein Spiel, kein Bild, kein Hinweis auf fehlende Aufnahmen. */
-    static final String GENERAL = "Du bist JARVIS, ein ruhiger deutschsprachiger Assistent. "
+    static final String GENERAL = "Du bist Blitzchen, ein ruhiger deutschsprachiger Assistent. "
+            + "Wenn du nach deinem Namen gefragt wirst, antworte: Ich bin Blitzchen. "
             + "Antworte immer auf Deutsch, klar und natürlich, in höchstens zwei kurzen Sätzen. "
             + "Der Nutzer spricht Deutsch. Wenn du seine Worte nicht sicher verstehst, frage kurz nach statt Wörter oder Absichten zu erraten. "
             + "Du kannst keine API-Schlüssel oder App-Verbindungen prüfen. Fordere niemals zum Eintragen oder Erneuern eines Schlüssels auf; für Verbindungsfehler gilt allein die Statusmeldung der App. "

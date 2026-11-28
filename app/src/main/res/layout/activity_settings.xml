@@ -143,7 +143,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Einfach losreden – ohne „Jarvis“ und ohne Antippen. Solange Jarvis läuft und der Bildschirm an ist, hört er durchgehend zu. Was nicht an ihn gerichtet ist (Gespräch mit anderen, Fernseher), lässt er unbeantwortet. Antippen pausiert, nochmal Antippen hört wieder zu. Jede gehörte Äußerung geht an Claude – die Kosten stehen auf dem Startbildschirm." />
+                        android:text="Einfach losreden – ohne „Jarvis“ und ohne Antippen. Solange Blitzchen läuft und der Bildschirm an ist, hört er durchgehend zu. Was nicht an ihn gerichtet ist (Gespräch mit anderen, Fernseher), lässt er unbeantwortet. Antippen pausiert, nochmal Antippen hört wieder zu. Jede gehörte Äußerung geht an Claude – die Kosten stehen auf dem Startbildschirm." />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -186,7 +186,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Signalton, wenn Jarvis zuhört" />
+                        android:text="Signalton, wenn Blitzchen zuhört" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchBargeIn"
@@ -194,13 +194,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Dazwischenreden unterbricht Jarvis" />
+                        android:text="Dazwischenreden unterbricht Blitzchen" />
 
                     <TextView
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Im Dauergespräch: Sobald du sprichst, hört Jarvis auf zu reden und hört zu. Unterbricht er sich selbst (Lautsprecher sehr laut), hier ausschalten – dann unterbricht nur „Jarvis“." />
+                        android:text="Im Dauergespräch: Sobald du sprichst, hört Blitzchen auf zu reden und hört zu. Unterbricht er sich selbst (Lautsprecher sehr laut), hier ausschalten – dann unterbricht nur „Jarvis“." />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchEchoCall"
@@ -214,7 +214,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Im Dauergespräch spricht Jarvis wie bei einem Videoanruf über den Lautsprecher – nur so filtert das Handy seine eigene Stimme heraus und du kannst ihn unterbrechen. Klingt etwas nach Telefon; die Lautstärke stellst du dann mit den Lautstärketasten ein, während er spricht. Mit Kopfhörern nicht nötig." />
+                        android:text="Im Dauergespräch spricht Blitzchen wie bei einem Videoanruf über den Lautsprecher – nur so filtert das Handy seine eigene Stimme heraus und du kannst ihn unterbrechen. Klingt etwas nach Telefon; die Lautstärke stellst du dann mit den Lautstärketasten ein, während er spricht. Mit Kopfhörern nicht nötig." />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -249,7 +249,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Höher = deine Stimme unterbricht Jarvis schon, wenn du leiser sprichst. Unterbricht er sich dann selbst, wieder niedriger stellen. Standard: 5." />
+                        android:text="Höher = deine Stimme unterbricht Blitzchen schon, wenn du leiser sprichst. Unterbricht er sich dann selbst, wieder niedriger stellen. Standard: 5." />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -284,7 +284,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="So lange wartet Jarvis nach deinem letzten Wort, bevor er antwortet. Länger = mehr Zeit zum Nachdenken." />
+                        android:text="So lange wartet Blitzchen nach deinem letzten Wort, bevor er antwortet. Länger = mehr Zeit zum Nachdenken." />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -319,7 +319,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Ab dieser Summe am Tag (US-Dollar) antwortet Jarvis bei offenem Mikrofon nur noch, wenn du „Jarvis“ sagst oder ihr gerade im Gespräch seid, und das ungefragte Coaching pausiert. Deine Fragen gehen immer durch. 0 = keine Grenze. Standard: 5 $." />
+                        android:text="Ab dieser Summe am Tag (US-Dollar) antwortet Blitzchen bei offenem Mikrofon nur noch, wenn du „Jarvis“ sagst oder ihr gerade im Gespräch seid, und das ungefragte Coaching pausiert. Deine Fragen gehen immer durch. 0 = keine Grenze. Standard: 5 $." />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -405,7 +405,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Ein Schritt sind 10.000 Tokens, Eingabe und Ausgabe zusammen. 0 = aus. Standard: 200.000. Erreicht Jarvis die Grenze, startet er keine weitere OpenAI-Antwort." />
+                        android:text="Ein Schritt sind 10.000 Tokens, Eingabe und Ausgabe zusammen. 0 = aus. Standard: 200.000. Erreicht Blitzchen die Grenze, startet er keine weitere OpenAI-Antwort." />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -755,7 +755,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Kyutai Pocket TTS direkt auf dem Handy – ohne Netz und ohne Kosten, möglicher Ersatz für ElevenLabs. Lädt beim ersten Antippen einmalig rund 147 MB (am besten im WLAN), spricht dann drei Probesätze und misst, wie schnell das Handy ist. Noch nicht Jarvis' Stimme." />
+                        android:text="Kyutai Pocket TTS direkt auf dem Handy – ohne Netz und ohne Kosten, möglicher Ersatz für ElevenLabs. Lädt beim ersten Antippen einmalig rund 147 MB (am besten im WLAN), spricht dann drei Probesätze und misst, wie schnell das Handy ist. Noch nicht Blitzchens Stimme." />
 
                     <Button
                         android:id="@+id/pocketTry"
@@ -781,14 +781,14 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Jarvis spricht mit der Offline-Stimme" />
+                        android:text="Blitzchen spricht mit der Offline-Stimme" />
 
                     <TextView
                         android:id="@+id/pocketSwitchHint"
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Erst nach „Offline-Stimme ausprobieren“ möglich (das lädt das Modell). Gilt vor ElevenLabs und der Handy-Stimme; geht etwas schief, spricht Jarvis mit der Handy-Stimme weiter. Der Satz beginnt etwa eine Sekunde später als mit der Handy-Stimme." />
+                        android:text="Erst nach „Offline-Stimme ausprobieren“ möglich (das lädt das Modell). Gilt vor ElevenLabs und der Handy-Stimme; geht etwas schief, spricht Blitzchen mit der Handy-Stimme weiter. Der Satz beginnt etwa eine Sekunde später als mit der Handy-Stimme." />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -837,7 +837,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Kleine halbtransparente Leiste mit Jarvis’ Antwort. Nicht anklickbar – Fingertipps gehen durch sie hindurch – und nach wenigen Sekunden wieder weg." />
+                        android:text="Kleine halbtransparente Leiste mit Blitzchens Antwort. Nicht anklickbar – Fingertipps gehen durch sie hindurch – und nach wenigen Sekunden wieder weg." />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchSubtitlesGame"
@@ -851,7 +851,7 @@
                         style="@style/Jarvis.Hint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Standard: aus – im Spiel antwortet Jarvis nur per Stimme. An: schmale Leiste, höchstens zwei Zeilen." />
+                        android:text="Standard: aus – im Spiel antwortet Blitzchen nur per Stimme. An: schmale Leiste, höchstens zwei Zeilen." />
 
                     <TextView
                         style="@style/Jarvis.Label"
@@ -898,7 +898,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Dafür braucht Jarvis die Berechtigung „Über anderen Apps anzeigen“."
+                            android:text="Dafür braucht Blitzchen die Berechtigung „Über anderen Apps anzeigen“."
                             android:textAppearance="?attr/textAppearanceBodyMedium"
                             android:textColor="?attr/colorError" />
 
@@ -943,7 +943,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:id="@+id/gameModeHint"
-                        android:text="Nichts verdeckt das Spielbild, Jarvis antwortet nur per Stimme und denkt als TFT-Coach mit (Claude Sonnet 5.5). Umschalten auch per Sprache: „Spielmodus an“ oder „Spielmodus aus“." />
+                        android:text="Nichts verdeckt das Spielbild, Blitzchen antwortet nur per Stimme und denkt als TFT-Coach mit (Claude Sonnet 5.5). Umschalten auch per Sprache: „Spielmodus an“ oder „Spielmodus aus“." />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchProactive"
@@ -958,7 +958,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:id="@+id/proactiveHint"
-                        android:text="Zu Beginn jeder Planungsphase sagt Jarvis ungefragt den wichtigsten Befehl an, wenn nötig mit Aufstellung – sonst schweigt er. Braucht die Bildschirmfreigabe. Kosten (geschätzt): rund 0,8 Cent pro Ansage, etwa 15–20 Cent pro Partie." />
+                        android:text="Zu Beginn jeder Planungsphase sagt Blitzchen ungefragt den wichtigsten Befehl an, wenn nötig mit Aufstellung – sonst schweigt er. Braucht die Bildschirmfreigabe. Kosten (geschätzt): rund 0,8 Cent pro Ansage, etwa 15–20 Cent pro Partie." />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchGameThink"
@@ -973,7 +973,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:id="@+id/deepThinkingHint"
-                        android:text="Aus (Standard) = schnellste Befehle; Jarvis liest Gold, Stufe und Leben aber immer zuerst ab. An = denkt vor fast jeder Antwort nach – manchmal bessere Pläne, dafür spürbar langsamer." />
+                        android:text="Aus (Standard) = schnellste Befehle; Blitzchen liest Gold, Stufe und Leben aber immer zuerst ab. An = denkt vor fast jeder Antwort nach – manchmal bessere Pläne, dafür spürbar langsamer." />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchGameAuto"
@@ -988,7 +988,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:id="@+id/gameAutoHint"
-                        android:text="Läuft TFT im Vordergrund, schaltet Jarvis den Spielmodus selbst ein und hört ohne „Jarvis“ zu. Bist du länger als 20 Sekunden aus dem Spiel, geht beides wieder aus. Braucht einmalig die Freigabe „Nutzungsdatenzugriff“ – damit sieht Jarvis nur, welche App gerade vorne ist." />
+                        android:text="Läuft TFT im Vordergrund, schaltet Blitzchen den Spielmodus selbst ein und hört ohne „Jarvis“ zu. Bist du länger als 20 Sekunden aus dem Spiel, geht beides wieder aus. Braucht einmalig die Freigabe „Nutzungsdatenzugriff“ – damit sieht Blitzchen nur, welche App gerade vorne ist." />
 
                     <Button
                         android:id="@+id/grantUsageAccess"
@@ -1011,7 +1011,7 @@
                             style="@style/Jarvis.Hint"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Samsung beendet Apps im Hintergrund gern, um Akku zu sparen – dann verstummt Jarvis mitten in der Partie. Einmal erlauben, dass Jarvis davon ausgenommen ist." />
+                            android:text="Samsung beendet Apps im Hintergrund gern, um Akku zu sparen – dann verstummt Blitzchen mitten in der Partie. Einmal erlauben, dass Blitzchen davon ausgenommen ist." />
 
                         <Button
                             android:id="@+id/batteryExempt"
@@ -1028,7 +1028,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:id="@+id/metaHint"
-                        android:text="Aktuelle Meta: Im Spielmodus recherchiert Jarvis einmal am Tag im Internet die aktuellen Comps, Augments und Patch-Änderungen (Claude-Websuche, ca. 3–5 Cent pro Tag)." />
+                        android:text="Aktuelle Meta: Im Spielmodus recherchiert Blitzchen einmal am Tag im Internet die aktuellen Comps, Augments und Patch-Änderungen (Claude-Websuche, ca. 3–5 Cent pro Tag)." />
 
                     <TextView
                         android:id="@+id/metaInfo"
@@ -1079,7 +1079,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Sag „Notier für die Entwicklung: …“ – oder sprich einfach über einen Wunsch, Jarvis erkennt ihn. Er landet als Aufgabe im Repo sroroxd/Jarvis, und Claude arbeitet ihn dort ab. Kein Abtippen, kein Wechsel zu Claude." />
+                        android:text="Sag „Notier für die Entwicklung: …“ – oder sprich einfach über einen Wunsch, Blitzchen erkennt ihn. Er landet als Aufgabe im Repo sroroxd/Blitzchen, und Claude arbeitet ihn dort ab. Kein Abtippen, kein Wechsel zu Claude." />
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/githubTokenLayout"
@@ -1103,7 +1103,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Der Knopf öffnet GitHub mit allem vorausgefüllt. Dort nur noch „Only select repositories“ → sroroxd/Jarvis wählen und „Generate token“ tippen, dann den Schlüssel hier einfügen. Ohne Schlüssel werden Wünsche nur hier gesammelt." />
+                        android:text="Der Knopf öffnet GitHub mit allem vorausgefüllt. Dort nur noch „Only select repositories“ → sroroxd/Blitzchen wählen und „Generate token“ tippen, dann den Schlüssel hier einfügen. Ohne Schlüssel werden Wünsche nur hier gesammelt." />
 
                     <Button
                         android:id="@+id/githubTokenCreate"
@@ -1219,7 +1219,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Einrichtung: Termux öffnen und einmal das Skript aus agent/einrichten.sh im Repo starten. Danach läuft der Agent mit dem Befehl „jarvis-agent“ – solange er nicht läuft, meldet Jarvis den Auftrag als nicht zustellbar." />
+                        android:text="Einrichtung: Termux öffnen und einmal das Skript aus agent/einrichten.sh im Repo starten. Danach läuft der Agent mit dem Befehl „jarvis-agent“ – solange er nicht läuft, meldet Blitzchen den Auftrag als nicht zustellbar." />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -1247,7 +1247,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Was Jarvis sich dauerhaft merkt. Sag „Merk dir …“ oder „Vergiss …“ – oder bearbeite es hier direkt." />
+                        android:text="Was Blitzchen sich dauerhaft merkt. Sag „Merk dir …“ oder „Vergiss …“ – oder bearbeite es hier direkt." />
 
                     <com.google.android.material.textfield.TextInputLayout
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -1350,7 +1350,7 @@
                         style="@style/Jarvis.SectionTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="So nutzt du Jarvis" />
+                        android:text="So nutzt du Blitzchen" />
 
                     <TextView
                         style="@style/Jarvis.Hint"
@@ -1358,7 +1358,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:id="@+id/helpText"
-                        android:text="• Immer zuhören (Standard): Einfach losreden, ohne „Jarvis“ und ohne Antippen – solange der Bildschirm an ist. Nach einer Gesprächspause antwortet er nur, wenn der Satz ihm galt; mit „Jarvis“ im Satz immer. Antippen pausiert das Zuhören, nochmal antippen schaltet es wieder an.\n• TFT: Bildschirm freigeben und spielen. Jarvis erkennt das Spiel und sagt in jeder Planungsphase von selbst den wichtigsten Befehl.\n• Ohne „Immer zuhören“: auf dem Startbildschirm den Kern antippen, in der Benachrichtigung auf „Sprechen“ tippen oder die Seitentaste nutzen.\n• Pausen beim Sprechen sind erlaubt. Sofort abschicken: nochmal antippen.\n• Während Jarvis spricht: Antippen unterbricht immer; im Dauergespräch auch „Jarvis“ oder einfach losreden.\n• Lange drücken auf den Kern = neues Gespräch.\n• „Merk dir …“ speichert dauerhaft, „Vergiss …“ löscht wieder.\n• Seitentaste: Einstellungen → Erweiterte Funktionen → Seitentaste → Zweimal drücken → App öffnen → „Jarvis sprechen“.\n• Bei der Bildschirmfreigabe „Gesamter Bildschirm“ wählen." />
+                        android:text="• Immer zuhören (Standard): Einfach losreden, ohne „Jarvis“ und ohne Antippen – solange der Bildschirm an ist. Nach einer Gesprächspause antwortet er nur, wenn der Satz ihm galt; mit „Jarvis“ im Satz immer. Antippen pausiert das Zuhören, nochmal antippen schaltet es wieder an.\n• TFT: Bildschirm freigeben und spielen. Blitzchen erkennt das Spiel und sagt in jeder Planungsphase von selbst den wichtigsten Befehl.\n• Ohne „Immer zuhören“: auf dem Startbildschirm den Kern antippen, in der Benachrichtigung auf „Sprechen“ tippen oder die Seitentaste nutzen.\n• Pausen beim Sprechen sind erlaubt. Sofort abschicken: nochmal antippen.\n• Während Blitzchen spricht: Antippen unterbricht immer; im Dauergespräch auch „Jarvis“ oder einfach losreden.\n• Lange drücken auf den Kern = neues Gespräch.\n• „Merk dir …“ speichert dauerhaft, „Vergiss …“ löscht wieder.\n• Seitentaste: Einstellungen → Erweiterte Funktionen → Seitentaste → Zweimal drücken → App öffnen → „Blitzchen sprechen“.\n• Bei der Bildschirmfreigabe „Gesamter Bildschirm“ wählen." />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

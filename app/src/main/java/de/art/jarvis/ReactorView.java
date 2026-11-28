@@ -62,7 +62,7 @@ public class ReactorView extends View {
         textPaint.setLetterSpacing(0.18f);
         setClickable(true);
         setFocusable(true);
-        setContentDescription("Jarvis starten");
+        setContentDescription("Blitzchen starten");
     }
 
     /** Zustand setzen; die Farbe geht weich über. */

@@ -285,7 +285,7 @@ public class JarvisService extends Service {
         subtitles = new Subtitles(this);
         wm = getSystemService(WindowManager.class);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Jarvis", NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Blitzchen", NotificationManager.IMPORTANCE_LOW));
         screenAwake = getSystemService(PowerManager.class).isInteractive();
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_ON);
@@ -2320,11 +2320,11 @@ public class JarvisService extends Service {
                 new Intent(this, JarvisService.class).setAction(ACTION_LISTEN), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent open = PendingIntent.getActivity(this, 2,
                 new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        String name = BuildConfig.TEST_APP ? "Jarvis Test" : "Jarvis";
+        String name = "Blitzchen";
         String title = prefs.tftMode() ? name + " ist aktiv · Spielmodus" : name + " ist aktiv";
         String text = prefs.alwaysListen() && !listenPaused
                 ? "Ich höre zu – einfach losreden."
-                : "Tippe auf „Sprechen“, um mit Jarvis zu reden.";
+                : "Tippe auf „Sprechen“, um mit Blitzchen zu reden.";
         Icon icon = Icon.createWithResource(this, R.drawable.ic_jarvis);
         return new Notification.Builder(this, CHANNEL)
                 .setSmallIcon(R.drawable.ic_jarvis)

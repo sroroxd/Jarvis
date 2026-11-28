@@ -77,7 +77,7 @@ public class SettingsActivity extends AppCompatActivity {
         setupBackup();
         setupOpenAi();
         showCredentialsError();
-        b.versionText.setText("Jarvis " + versionName());
+        b.versionText.setText("Blitzchen " + versionName());
         b.checkUpdate.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
                 .putExtra("sucheupdate", true)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
@@ -161,11 +161,11 @@ public class SettingsActivity extends AppCompatActivity {
         providerText(b.helpText, openAi, "• OpenAI-Schlüssel oben eintragen, OpenAI einschalten und den Kern auf dem Startbildschirm antippen.\n"
                 + "• Die Stimme wählst du getrennt: OpenAI-Stimme, ElevenLabs oder die Handy-Stimme.\n"
                 + "• Mikrofon und Bildschirm freigeben, dann TFT öffnen und eine klare deutsche Frage stellen.\n"
-                + "• Bei unklar verstandenen Fragen soll Jarvis kurz nachfragen. Für den Test nur eine Sprach-App gleichzeitig laufen lassen.\n"
+                + "• Bei unklar verstandenen Fragen soll Blitzchen kurz nachfragen. Für den Test nur eine Sprach-App gleichzeitig laufen lassen.\n"
                 + "• Losreden unterbricht die Antwort. Antippen pausiert oder startet; lange drücken beendet die Sitzung.\n"
                 + "• Keine feste Antwortzahl. Nach zehn Minuten pausiert der Test. Der Schlüssel bleibt gespeichert.\n"
                 + "• Ohne frisches freigegebenes Bild gilt der Spielstand als „Nicht sicher erkennbar“.\n"
-                + "• Die Schaltfläche „Jarvis beenden“ schließt Mikrofon und Verbindung. Der OpenAI-Modus braucht keinen GitHub- oder Claude-Schlüssel.");
+                + "• Die Schaltfläche „Blitzchen beenden“ schließt Mikrofon und Verbindung. Der OpenAI-Modus braucht keinen GitHub- oder Claude-Schlüssel.");
         updateVoiceNote();
     }
 

@@ -49,7 +49,7 @@ final class FloatingJ {
         t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setGravity(Gravity.CENTER);
         t.setElevation(dp(8));
-        t.setContentDescription("Jarvis");
+        t.setContentDescription("Blitzchen");
         lp = new WindowManager.LayoutParams(size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,

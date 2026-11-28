@@ -204,7 +204,7 @@
         android:layout_gravity="center_horizontal"
         android:layout_marginTop="8dp"
         android:layout_marginBottom="12dp"
-        android:text="Jarvis beenden"
+        android:text="Blitzchen beenden"
         android:textColor="?attr/colorOnSurfaceVariant"
         app:icon="@drawable/ic_power"
         app:iconTint="?attr/colorOnSurfaceVariant" />

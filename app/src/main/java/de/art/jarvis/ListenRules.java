@@ -67,11 +67,11 @@ final class ListenRules {
     /** Frage an den Filter: was gehört wurde, was Jarvis zuletzt sagte, und in welcher Lage. */
     static String gatePrompt(String heard, String lastJarvis, long secondsSince, boolean game) {
         StringBuilder sb = new StringBuilder();
-        sb.append("Jarvis hört über das Handy-Mikrofon durchgehend zu. Art spricht ihn oft ohne seinen Namen an. ");
+        sb.append("Blitzchen hört über das Handy-Mikrofon durchgehend zu. Art spricht ihn oft ohne seinen Namen an. ");
         sb.append(game ? "Art spielt gerade Teamfight Tactics; Jarvis ist sein Coach. "
                 : "Art benutzt das Handy im Alltag. ");
         if (lastJarvis != null && !lastJarvis.trim().isEmpty()) {
-            sb.append("Jarvis sagte zuletzt (vor ").append(secondsSince).append(" Sekunden): „")
+            sb.append("Blitzchen sagte zuletzt (vor ").append(secondsSince).append(" Sekunden): „")
                     .append(shorten(lastJarvis.trim(), 200)).append("“\n");
         }
         sb.append("Gehört: „").append(heard == null ? "" : heard.trim()).append("“\n");

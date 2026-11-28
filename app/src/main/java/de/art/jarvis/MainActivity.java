@@ -127,7 +127,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             Backup.autoSave(this, prefs);
             sendToService(JarvisService.ACTION_REFRESH);
             if (checked) {
-                Snackbar.make(b.getRoot(), "Spielmodus: nichts verdeckt das Spiel, Jarvis antwortet nur per Stimme.",
+                Snackbar.make(b.getRoot(), "Spielmodus: nichts verdeckt das Spiel, Blitzchen antwortet nur per Stimme.",
                         Snackbar.LENGTH_LONG).show();
             }
             render();
@@ -320,7 +320,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             bar.show();
         } else {
             lastUpdateCheck = 0; // nach dem Erlauben beim Zurückkehren gleich wieder anbieten
-            Toast.makeText(this, "Bitte „Unbekannte Apps installieren“ für Jarvis einschalten und zurückkehren.",
+            Toast.makeText(this, "Bitte „Unbekannte Apps installieren“ für Blitzchen einschalten und zurückkehren.",
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -427,7 +427,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             detail = !JarvisService.startFailure().isEmpty() ? JarvisService.startFailure()
                     : !prefs.selectedProviderReady()
                     ? "Trag zuerst in den Einstellungen deinen API-Schlüssel ein."
-                    : "Tippe auf den Kern, um Jarvis zu starten.";
+                    : "Tippe auf den Kern, um Blitzchen zu starten.";
         } else {
             switch (s) {
                 case LISTENING:
@@ -656,7 +656,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             proceed();
         } else {
-            Snackbar.make(b.getRoot(), "Ohne Mikrofon kann Jarvis dich nicht hören. Bitte in den App-Einstellungen erlauben.",
+            Snackbar.make(b.getRoot(), "Ohne Mikrofon kann Blitzchen dich nicht hören. Bitte in den App-Einstellungen erlauben.",
                     Snackbar.LENGTH_LONG).show();
         }
     }
@@ -688,7 +688,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             return;
         }
         if (!svc.hasExtra(JarvisService.EXTRA_DATA)) {
-            Snackbar.make(b.getRoot(), "Ohne Freigabe sieht Jarvis nichts. Tippe oben auf „Bildschirm“, um sie nachzuholen.",
+            Snackbar.make(b.getRoot(), "Ohne Freigabe sieht Blitzchen nichts. Tippe oben auf „Bildschirm“, um sie nachzuholen.",
                     Snackbar.LENGTH_LONG).show();
         }
         b.getRoot().postDelayed(this::render, 300);
