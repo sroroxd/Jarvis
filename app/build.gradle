@@ -3,6 +3,7 @@ plugins {
 }
 
 // Fassung 1.0.199-test. Gelber Blitz auf Schwarz, ein Launcher-Eintrag. Paket und Update-Kanal bleiben.
+// Gleicher Stand nach einem Maven-429; am Build ändert sich nichts.
 // Zweig, aus dem gebaut wurde – die Test-App fragt damit auf GitHub nach einer neueren Version.
 def branchName = (System.getenv('GITHUB_REF_NAME') ?: '').replaceAll('[^A-Za-z0-9._/-]', '')
 
