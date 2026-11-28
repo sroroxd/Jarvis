@@ -12,15 +12,38 @@ case "${GITHUB_REF:-}" in
   umask 077
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  printf '%s' "$JARVIS_UPDATE_KEYSTORE_B64" | base64 --decode > "$tmp/update.p12"
+  # Kein Echo des Secrets. Leerzeichen und Zeilenumbrüche aus der Base64-Zeile entfernen.
+  printf '%s' "$JARVIS_UPDATE_KEYSTORE_B64" | tr -d '[:space:]' | base64 --decode > "$tmp/update.p12"
+  if [ ! -s "$tmp/update.p12" ]; then
+    echo "::error::Der Update-Keystore ließ sich nicht lesen."
+    echo 'signed=false' >> "$GITHUB_OUTPUT"
+    exit 1
+  fi
   alias="${JARVIS_UPDATE_KEY_ALIAS:-jarvis-update}"
+  alias="${alias//$'\r'/}"
+  alias="${alias//$'\n'/}"
+  alias="${alias#"${alias%%[![:space:]]*}"}"
+  alias="${alias%"${alias##*[![:space:]]}"}"
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK fehlt}}"
   apksigner=$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -1)
-  "$apksigner" sign --ks "$tmp/update.p12" --ks-key-alias "$alias" \
+  # OpenSSL-PKCS12: Typ ausdrücklich setzen. friendlyName ist der Alias.
+  if ! keytool -list -keystore "$tmp/update.p12" -storetype PKCS12 \
+      -storepass:env JARVIS_UPDATE_STORE_PASSWORD -alias "$alias" >/dev/null 2>"$tmp/keytool.err"; then
+    echo "::error::Der Alias im PKCS12-Keystore wurde nicht gefunden. Erwartet wird der friendlyName, Standard jarvis-update."
+    # Nur die Fehlerart. Kein Keystore, kein Passwort, keine Base64-Zeile.
+    grep -E -i 'password|alias|keystore|algorithm|PKCS|integrity|padding' "$tmp/keytool.err" | head -3 >&2 || true
+    echo 'signed=false' >> "$GITHUB_OUTPUT"
+    exit 1
+  fi
+  "$apksigner" sign --ks "$tmp/update.p12" --ks-type PKCS12 --ks-key-alias "$alias" \
     --ks-pass env:JARVIS_UPDATE_STORE_PASSWORD --key-pass env:JARVIS_UPDATE_KEY_PASSWORD \
     --min-sdk-version 30 \
     --out app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/app-release-unsigned.apk
   "$apksigner" verify --verbose --min-sdk-version 30 app/build/outputs/apk/release/app-release.apk
+  # Nur die Zahl, damit das Release denselben Build nennt wie versionCode.
+  aapt=$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name aapt | sort -V | tail -1)
+  "$aapt" dump badging app/build/outputs/apk/release/app-release.apk \
+    | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p" > version-code.txt
   echo 'signed=true' >> "$GITHUB_OUTPUT"
   exit 0
   ;;
