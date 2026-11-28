@@ -179,7 +179,7 @@ public class SettingsActivity extends AppCompatActivity {
         boolean openAi = prefs.openAiSelected();
         int legacy = openAi ? View.GONE : View.VISIBLE;
         // Die Stimme bleibt sichtbar: sie ist vom Anbieter unabhängig.
-        for (View view : new View[]{b.keyLayout, b.modelLayout, b.testKey,
+        for (View view : new View[]{b.keyLayout, b.modelLayout, b.testKey, b.speechControlCard,
                 b.wishesCard, b.agentCard, b.memoryCard, b.switchProactive, b.proactiveHint,
                 b.switchGameThink, b.deepThinkingHint, b.metaHint, b.metaInfo, b.metaUpdate,
                 b.switchFloatingJ, b.floatingHint}) view.setVisibility(legacy);
