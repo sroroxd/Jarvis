@@ -11,6 +11,9 @@ case "$GITHUB_REF" in
 esac
 bash .github/scripts/sicherheitstest.sh "$pkg" "$(find apks -name app-debug.apk | head -1)" "$(find apks -name app-debug-androidTest.apk | head -1)"
 bash .github/scripts/geraetetest.sh "$pkg" "$(find apks -name app-debug.apk | head -1)"
-if [ "$pkg" = de.art.jarvis.openaitest ]; then
-  bash .github/scripts/release-pruefen.sh "$pkg" "$(find apks -name app-release.apk | head -1)"
+release=$(find apks -name app-release.apk | head -1 || true)
+if [ "$pkg" = de.art.jarvis.openaitest ] && [ -n "$release" ]; then
+  bash .github/scripts/release-pruefen.sh "$pkg" "$release"
+elif [ "$pkg" = de.art.jarvis.openaitest ]; then
+  echo "Keine signierte Release-APK. Der dauerhafte Update-Schlüssel fehlt, siehe docs/SELBST-UPDATE.md. Debug-Gerätetest bleibt gültig."
 fi
