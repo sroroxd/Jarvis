@@ -121,13 +121,24 @@ EOF
   # „Sprechpause“ gibt es schon lange: ist es sichtbar, hat das Auslesen funktioniert – dann ist ein fehlendes
   # neues Bedienelement ein echter Fehler. Ist selbst „Sprechpause“ nicht auslesbar, lag es am Emulator (nur Hinweis).
   if grep -qF "Sprechpause" shots/einstellungen_ui.txt || grep -qF "Stimmsystem" shots/einstellungen_ui.txt; then
-    for label in "Tagesgrenze" "Stimmsystem" "Gabor" "ElevenLabs-Zeichen" "OpenAI-Token" "Nach Updates suchen"; do
+    # Im OpenAI-Modus zählt die Claude-Tagesgrenze nicht und ist absichtlich ausgeblendet.
+    checks='Stimmsystem
+Gabor
+ElevenLabs-Zeichen
+OpenAI-Token
+Nach Updates suchen'
+    [ "$PKG" = "de.art.jarvis.openaitest" ] || checks="Tagesgrenze
+$checks"
+    while IFS= read -r label; do
+      [ -z "$label" ] && continue
       if grep -qF "$label" shots/einstellungen_ui.txt; then
         say "  Einstellung vorhanden: $label"
       else
         say "  FEHLER Einstellung fehlt in der Oberfläche: $label"; uifail=1
       fi
-    done
+    done << EOF
+$checks
+EOF
   else
     say "  Hinweis: Einstellungen ließen sich nicht auslesen (uiautomator) – neue Bedienelemente nicht geprüft"
   fi
