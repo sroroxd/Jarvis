@@ -11,6 +11,8 @@ final class OpenAiSession implements AutoCloseable {
     interface Frames {
         ScreenGrabber.FreshFrame capture(long requestedAt);
         boolean allowed();
+        /** Spielmodus. Zusammen mit der Bildschirmfreigabe erst darf ein Bild in die Frage. */
+        boolean game();
     }
     interface Ui {
         void state(JarvisService.State state, String message);
@@ -50,7 +52,12 @@ final class OpenAiSession implements AutoCloseable {
                 ready = true;
                 main.removeCallbacks(answerTimeout);
                 audio.start(client::appendAudio, message -> main.post(() -> stop(message)));
-                if (!closed) ui.state(JarvisService.State.LISTENING, info("OpenAI hört zu. Bild nur auf Frage oder Knopfdruck."));
+                if (!closed) {
+                    client.setVision(sees());
+                    ui.state(JarvisService.State.LISTENING, info(sees()
+                            ? "OpenAI hört zu. Das Spielbild geht nur mit, solange Spielmodus und Bildschirm an sind."
+                            : "OpenAI hört zu."));
+                }
             }); }
             @Override public void speechStarted() { main.post(() -> {
                 if (closed) return;
@@ -122,8 +129,40 @@ final class OpenAiSession implements AutoCloseable {
         if (manual) { ui.stopSpeech(); client.interrupt(external ? 0 : audio.interrupt()); }
         int requestEpoch = ++epoch;
         resetUtterance();
+        if (!sees()) {
+            answerPlain(requestEpoch, 0);
+            return;
+        }
         ui.state(JarvisService.State.THINKING, info("Prüfe ein frisches, freigegebenes Bild …"));
         captureWhenReady(requestEpoch, 0);
+    }
+
+    private boolean sees() {
+        return RealtimeProtocol.seesScreen(frames.allowed(), frames.game());
+    }
+
+    /** Allgemeine Frage: weder Bild noch Spielhinweis, und die Sitzung bleibt dabei. */
+    private void answerPlain(int requestEpoch, int retries) {
+        if (closed || requestEpoch != epoch) return;
+        if (!client.canRespond()) {
+            if (retries >= 50) { stop("OpenAI hat den Abbruch der vorherigen Antwort nicht bestätigt."); return; }
+            main.postDelayed(() -> answerPlain(requestEpoch, retries + 1), 100);
+            return;
+        }
+        client.setVision(false);
+        if (!client.respondGeneral()) {
+            main.postDelayed(() -> answerPlain(requestEpoch, retries + 1), 100);
+            return;
+        }
+        turns++;
+        main.removeCallbacks(answerTimeout); main.postDelayed(answerTimeout, 45000);
+        ui.state(JarvisService.State.THINKING, info("OpenAI denkt nach."));
+    }
+
+    /** Spielmodus oder Bildschirm haben sich geändert, ohne die Sitzung neu zu starten. */
+    void syncVision() {
+        if (closed || !ready) return;
+        client.setVision(sees());
     }
 
     private void captureWhenReady(int requestEpoch, int retries) {
@@ -140,7 +179,9 @@ final class OpenAiSession implements AutoCloseable {
             final ScreenGrabber.FreshFrame frame = candidate;
             main.post(() -> {
                 if (closed || requestEpoch != epoch) return;
-                boolean fresh = frames.allowed() && frame != null && RealtimeProtocol.fresh(frame.at, requestedAt, SystemClock.elapsedRealtime());
+                if (!sees()) { answerPlain(requestEpoch, 0); return; }
+                boolean fresh = frame != null && RealtimeProtocol.fresh(frame.at, requestedAt, SystemClock.elapsedRealtime());
+                client.setVision(true);
                 if (!client.respond(fresh ? frame.jpeg : null, fresh)) {
                     main.postDelayed(() -> captureWhenReady(requestEpoch, retries + 1), 100);
                     return;
@@ -177,8 +218,9 @@ final class OpenAiSession implements AutoCloseable {
         if (closed) return;
         epoch++;
         ui.stopSpeech();
-        client.interrupt(external ? 0 : audio.interrupt()); client.forgetImage();
-        ui.state(JarvisService.State.LISTENING, info("Bildschirmfreigabe beendet. Spielstand: Nicht sicher erkennbar."));
+        client.interrupt(external ? 0 : audio.interrupt());
+        client.setVision(false);
+        ui.state(JarvisService.State.LISTENING, info("Bildschirmfreigabe beendet. Ich antworte wieder ohne Blick auf das Display."));
     }
 
     @Override public void close() {

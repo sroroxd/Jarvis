@@ -267,4 +267,47 @@ public class OpenAiRealtimeClientTest {
             } finally { client.close(); }
         } finally { http.dispatcher().executorService().shutdownNow(); http.connectionPool().evictAll(); }
     }
+
+    @Test public void allgemeineFrageOhneBildschirmSchicktKeinTftUndKeinBild() throws Exception {
+        OkHttpClient http = new OkHttpClient.Builder().retryOnConnectionFailure(false).build();
+        Events listener = new Events();
+        BlockingQueue<String> sent = new LinkedBlockingQueue<>();
+        try (MockWebServer server = new MockWebServer()) {
+            server.enqueue(new MockResponse().setBody("{\"value\":\"ek_local-test\"}"));
+            server.enqueue(new MockResponse().withWebSocketUpgrade(new WebSocketListener() {
+                @Override public void onOpen(WebSocket ws, Response r) { }
+                @Override public void onMessage(WebSocket ws, String text) {
+                    sent.add(text);
+                    try {
+                        if (new JSONObject(text).getString("type").equals("session.update")) ws.send("{\"type\":\"session.updated\"}");
+                    } catch (Exception ignored) {}
+                }
+            }));
+            OpenAiRealtimeClient client = new OpenAiRealtimeClient(http, server.url("/client_secrets").toString(),
+                    server.url("/realtime").toString().replace("http://", "ws://"), listener);
+            try {
+                client.start("local-test-only", false);
+                assertEquals("ready", listener.next());
+                String opened = sent.poll(5, TimeUnit.SECONDS);
+                assertClean(opened);
+                assertTrue(client.respondGeneral());
+                String turn = sent.poll(5, TimeUnit.SECONDS);
+                assertEquals("response.create", new JSONObject(turn).getString("type"));
+                assertFalse(turn.contains("conversation.item.create"));
+                assertClean(turn);
+                client.setVision(true);
+                assertTrue(sent.poll(5, TimeUnit.SECONDS).toLowerCase(java.util.Locale.ROOT).contains("tft"));
+                client.setVision(false);
+                assertClean(sent.poll(5, TimeUnit.SECONDS));
+            } finally { client.close(); }
+        } finally { http.dispatcher().executorService().shutdownNow(); http.connectionPool().evictAll(); }
+    }
+
+    private static void assertClean(String raw) {
+        assertNotNull(raw);
+        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+        for (String term : new String[]{"tft", "bild", "screenshot", "spielstand", "champion", "nicht sicher erkennbar"}) {
+            assertFalse(term, lower.contains(term));
+        }
+    }
 }

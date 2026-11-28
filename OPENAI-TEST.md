@@ -7,6 +7,7 @@ Anbieter und Stimme sind getrennt.
 - **Anbieter:** OpenAI Realtime oder Claude. In dieser Test-App ist OpenAI der Standard. Ohne Claude-Schlüssel läuft das Gespräch über OpenAI. Claude bleibt zuschaltbar und ist nicht Voraussetzung.
 - **Stimme:** OpenAI-Stimme, ElevenLabs oder Handy-Stimme. Standard bei ElevenLabs ist **Gabor – original**: Stimme `GLj2KbcVkkaJyMhHtPCU`, Modell `eleven_flash_v2_5`, Tempo 0,90, Stabilität 0,35, Ähnlichkeit 0,90, Stil 0,25, Speaker-Boost an. Alle Werte stehen in den Einstellungen.
 - **OpenAI + ElevenLabs oder Handy-Stimme:** OpenAI liefert nur Text (`output_modalities: ["text"]`). Die App spricht den Text extern. OpenAI-Ausgabe-Audio wird nicht angefordert.
+- **Alltag zuerst:** Ohne Bildschirmfreigabe oder ohne Spielmodus ist Jarvis ein allgemeiner Assistent. In die Sitzung kommt dann kein TFT-Text und kein Hinweis auf ein fehlendes Bild. Beides gilt nur, wenn Freigabe und Spielmodus gleichzeitig an sind. Ein Wechsel mitten im Gespräch stellt nur die Anweisung um und löscht ein noch liegendes Bild. Der Schalter „Bildschirm“ beendet die Freigabe wieder.
 - **Unterbrechen:** Losreden bricht die laufende Wiedergabe ab, auch bei ElevenLabs und der Handy-Stimme. Die Sitzung merkt sich das Gespräch für Folgefragen.
 - **TFT:** Frische Bilder laufen weiter über denselben Mitschnitt. Ohne frisches Bild gilt „Nicht sicher erkennbar“.
 - **Schlüssel:** AES-256-GCM über den Android-Keystore. Klartext aus älteren Einstellungen wird nach dem erfolgreichen Lesen der verschlüsselten Kopie entfernt.

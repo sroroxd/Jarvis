@@ -54,6 +54,7 @@ public class JarvisService extends Service {
     public static final String ACTION_REFRESH = "de.art.jarvis.REFRESH";
     public static final String ACTION_STOP = "de.art.jarvis.STOP";
     public static final String ACTION_OPENAI_IMAGE = "de.art.jarvis.OPENAI_IMAGE";
+    public static final String ACTION_STOP_PROJECTION = "de.art.jarvis.STOP_PROJECTION";
     /** Nur Debug-Builds: eine Frage so behandeln, als hätte Art sie gesprochen (Gesprächstest in der CI). */
     public static final String ACTION_TEST_ASK = "de.art.jarvis.TEST_ASK";
     /** Nur Debug-Builds: den Phasen-Wächter einmal mit einem Testbild fragen (CI prüft Modell und Anfrageformat). */
@@ -340,6 +341,7 @@ public class JarvisService extends Service {
         }
         if (ACTION_LISTEN.equals(action)) onTap();
         else if (ACTION_OPENAI_IMAGE.equals(action) && prefs.openAiSelected() && openAi != null) openAi.ask(true);
+        else if (ACTION_STOP_PROJECTION.equals(action) && projection != null) projection.stop();
         else if (ACTION_RESET.equals(action)) resetConversation();
         else if (ACTION_REFRESH.equals(action)) applySettings();
         else if (ACTION_TEST_ASK.equals(action) && debuggable()) {
@@ -421,6 +423,10 @@ public class JarvisService extends Service {
             proactiveScheduled = false;
             releaseRecognizer();
             bargeIn.stop(null);
+            if (prefs.tftMode() != appliedGameMode) {
+                appliedGameMode = prefs.tftMode();
+                if (openAi != null && !openAi.isClosed()) openAi.syncVision();
+            }
             boolean textOnly = SpeechRoute.textOnly(true, prefs.voiceSystem(), !prefs.elevenKey().isEmpty());
             if (!appliedOpenAi || textOnly != appliedTextOnly) {
                 appliedOpenAi = true;
@@ -910,6 +916,7 @@ public class JarvisService extends Service {
         grabber = new ScreenGrabber(projection);
         grabber.start(b.width(), b.height(), getResources().getDisplayMetrics().densityDpi);
         screenShared = true;
+        if (openAi != null && !openAi.isClosed()) openAi.syncVision();
         updateProactive();
         notifyUi();
     }
@@ -2091,6 +2098,7 @@ public class JarvisService extends Service {
                 return current == null ? null : current.captureFresh(requestedAt);
             }
             @Override public boolean allowed() { return screenShared && projection != null; }
+            @Override public boolean game() { return prefs.tftMode(); }
         }, new OpenAiSession.Ui() {
             @Override public void state(State state, String message) {
                 if (!running || !prefs.openAiSelected()) return;

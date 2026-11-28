@@ -16,7 +16,8 @@ public class RealtimeProtocolTest {
         assertEquals(24000, input.getJSONObject("format").getInt("rate"));
         assertFalse(input.getJSONObject("turn_detection").getBoolean("create_response"));
         assertFalse(input.has("transcription")); // Kein zweites kostenpflichtiges Modell.
-        assertTrue(session.getString("instructions").contains("Nicht sicher erkennbar"));
+        assertFalse(session.getString("instructions").toLowerCase(java.util.Locale.ROOT).contains("tft"));
+        assertFalse(session.getString("instructions").contains("Nicht sicher erkennbar"));
         assertTrue(session.getString("instructions").contains("Folgefragen"));
         assertEquals("marin", session.getJSONObject("audio").getJSONObject("output").getString("voice"));
     }
@@ -31,6 +32,29 @@ public class RealtimeProtocolTest {
         JSONObject create = RealtimeProtocol.responseCreate(false);
         assertEquals("text", create.getJSONObject("response").getJSONArray("output_modalities").getString(0));
         assertFalse(RealtimeProtocol.responseCreate(true).has("response"));
+    }
+
+    @Test public void allgemeineFrageOhneBildschirmEnthaeltKeinTftUndKeinBild() throws Exception {
+        assertFalse(RealtimeProtocol.seesScreen(false, false));
+        assertFalse(RealtimeProtocol.seesScreen(true, false));
+        assertFalse(RealtimeProtocol.seesScreen(false, true));
+        assertTrue(RealtimeProtocol.seesScreen(true, true));
+        assertNull(RealtimeProtocol.screenContext("item_alltag", null, false, false));
+        String everyday = RealtimeProtocol.session(false, false).toString()
+                + RealtimeProtocol.instructionsUpdate(false, false).toString();
+        assertCleanAssistantContext(everyday);
+        String coach = RealtimeProtocol.session(false, true).getString("instructions");
+        assertTrue(coach.contains("TFT"));
+        assertTrue(coach.contains("Nicht sicher erkennbar"));
+        String switchedOff = RealtimeProtocol.instructionsUpdate(false, false).getJSONObject("session").getString("instructions");
+        assertCleanAssistantContext(switchedOff);
+    }
+
+    private static void assertCleanAssistantContext(String raw) {
+        String lower = raw.toLowerCase(java.util.Locale.ROOT);
+        for (String term : new String[]{"tft", "bild", "screenshot", "spielstand", "champion", "nicht sicher erkennbar"}) {
+            assertFalse(term, lower.contains(term));
+        }
     }
 
     @Test public void alteZukuenftigeUndVorDerFrageEntstandeneBilderWerdenVerworfen() {

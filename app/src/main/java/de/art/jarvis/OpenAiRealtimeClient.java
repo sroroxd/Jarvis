@@ -45,6 +45,8 @@ final class OpenAiRealtimeClient implements AutoCloseable {
     private boolean cancelPending;
     /** true: OpenAI erzeugt Audio. false: nur Text, kein Ausgabe-Audio. */
     private boolean audioOut = true;
+    /** true: die laufende Sitzung hat die TFT-Anweisung. Standard ist der allgemeine Assistent. */
+    private boolean vision;
 
     OpenAiRealtimeClient(Listener listener) {
         this(new OkHttpClient.Builder().connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
@@ -93,7 +95,7 @@ final class OpenAiRealtimeClient implements AutoCloseable {
                 synchronized (OpenAiRealtimeClient.this) {
                     if (closed) { webSocket.cancel(); return; }
                     socket = webSocket;
-                    try { send(new JSONObject().put("type", "session.update").put("session", RealtimeProtocol.session(audioOut))); }
+                    try { send(new JSONObject().put("type", "session.update").put("session", RealtimeProtocol.session(audioOut, false))); }
                     catch (Exception e) { fail("OpenAI-Sitzung konnte nicht konfiguriert werden."); }
                 }
             }
@@ -116,6 +118,36 @@ final class OpenAiRealtimeClient implements AutoCloseable {
     synchronized boolean canRespond() {
         // response.cancel ist asynchron: erst response.done bestätigt, dass eine neue Antwort erlaubt ist.
         return ready && !closed && !responsePending && responseId.isEmpty() && cancelled.isEmpty();
+    }
+
+    /** Wechselt nur die Anweisung. Ein ausgeschalteter Blick löscht das letzte Bild aus dem Gespräch. */
+    synchronized void setVision(boolean on) {
+        if (closed || on == vision) return;
+        vision = on;
+        try {
+            send(RealtimeProtocol.instructionsUpdate(audioOut, on));
+            if (!on && !imageItem.isEmpty()) {
+                send(new JSONObject().put("type", "conversation.item.delete").put("item_id", imageItem));
+                imageItem = "";
+            }
+        } catch (Exception e) { fail("Die Anweisung konnte nicht umgestellt werden."); }
+    }
+
+    /** Allgemeine Frage: keine Bildzeile und kein Spielhinweis. */
+    synchronized boolean respondGeneral() {
+        if (!canRespond()) return false;
+        try {
+            if (!imageItem.isEmpty()) {
+                send(new JSONObject().put("type", "conversation.item.delete").put("item_id", imageItem));
+                imageItem = "";
+            }
+            assistantItem = "";
+            responsePending = true;
+            cancelPending = false;
+            send(RealtimeProtocol.responseCreate(audioOut));
+            return !closed;
+        } catch (Exception e) { fail("Die Frage konnte nicht gesendet werden."); }
+        return false;
     }
 
     synchronized boolean respond(String jpeg, boolean fresh) {

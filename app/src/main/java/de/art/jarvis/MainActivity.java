@@ -115,8 +115,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             if (!JarvisService.isRunning()) {
                 proceed(); // Start fragt die Freigabe ohnehin ab
             } else if (JarvisService.isScreenShared()) {
-                Snackbar.make(b.getRoot(), "Der Bildschirm wird schon geteilt – Jarvis sieht mit.",
-                        Snackbar.LENGTH_SHORT).show();
+                sendToService(JarvisService.ACTION_STOP_PROJECTION);
             } else {
                 projectionLauncher.launch(screenCaptureIntent());
             }
