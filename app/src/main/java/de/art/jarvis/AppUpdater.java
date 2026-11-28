@@ -12,6 +12,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.MessageDigest;
 
 /**
  * Spielt eine neue Version direkt ein – ohne Browser und ohne Datei im Download-Ordner.
@@ -33,7 +34,7 @@ final class AppUpdater {
         }
     }
 
-    /** Versuche insgesamt, abwechselnd über die Adressen aus {@link UpdateCheck#downloadUrls}. */
+    /** Versuche insgesamt. Nur erlaubte HTTPS-Adressen, keine API-Datei. */
     private static final int ATTEMPTS = 4;
 
     static final String ACTION_RESULT = "de.art.jarvis.UPDATE_RESULT";
@@ -44,15 +45,20 @@ final class AppUpdater {
      * @return false, wenn zuerst die Erlaubnis „Apps installieren“ fehlt – dann ist deren
      *         Einstellungsseite geöffnet und Art tippt danach noch einmal auf „Installieren“.
      */
-    static boolean install(Activity activity, String apiUrl, String apkUrl, int build, Progress progress) {
+    static boolean install(Activity activity, String apkUrl, String sha256, int build, Progress progress) {
+        if (!UpdateCheck.allowedDownloadHost(apkUrl) || !UpdateCheck.sameSha256(sha256, sha256)) {
+            progress.failed("Die Download-Adresse oder die Prüfsumme ist unbrauchbar. Update abgebrochen.");
+            return true;
+        }
         if (!activity.getPackageManager().canRequestPackageInstalls()) {
             activity.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                    Uri.parse("package:" + activity.getPackageName())));
+                    Uri.parse("package:" + activity.getPackageName()))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             return false;
         }
         Activity app = activity;
         new Thread(() -> {
-            String error = runWithRetries(app, UpdateCheck.downloadUrls(apiUrl, apkUrl), build, progress);
+            String error = runWithRetries(app, apkUrl, sha256, build, progress);
             if (error != null) app.runOnUiThread(() -> progress.failed(error));
         }, "Jarvis-Update").start();
         return true;
@@ -70,7 +76,7 @@ final class AppUpdater {
     }
 
     /** @return Fehlermeldung oder null, wenn die Installation übergeben wurde. */
-    private static String runWithRetries(Activity activity, String[] urls, int build, Progress progress) {
+    private static String runWithRetries(Activity activity, String url, String sha256, int build, Progress progress) {
         String last = null;
         for (int i = 0; i < ATTEMPTS; i++) {
             if (i > 0) {
@@ -83,7 +89,7 @@ final class AppUpdater {
                     return last;
                 }
             }
-            Attempt a = run(activity, urls[i % urls.length], build, progress);
+            Attempt a = run(activity, url, sha256, build, progress);
             if (a.error == null) return null;
             last = a.error;
             if (!a.retry) return last;
@@ -91,7 +97,7 @@ final class AppUpdater {
         return last + ". Bitte gleich noch einmal versuchen.";
     }
 
-    private static Attempt run(Activity activity, String apkUrl, int build, Progress progress) {
+    private static Attempt run(Activity activity, String apkUrl, String sha256, int build, Progress progress) {
         PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -103,26 +109,22 @@ final class AppUpdater {
         boolean committed = false;
         HttpURLConnection conn = null;
         try {
-            conn = (HttpURLConnection) new URL(apkUrl).openConnection();
-            conn.setConnectTimeout(15000);
-            conn.setReadTimeout(30000);
-            conn.setInstanceFollowRedirects(true); // GitHub leitet auf seinen Dateispeicher weiter
-            conn.setRequestProperty("user-agent", "Jarvis-App");
-            // API-Adresse: liefert mit diesem Accept die Datei selbst (Weiterleitung zum Dateispeicher) statt JSON.
-            if (UpdateCheck.isApiUrl(apkUrl)) conn.setRequestProperty("accept", "application/octet-stream");
+            conn = openAllowed(apkUrl);
             int code = conn.getResponseCode();
             if (code != 200) {
                 return new Attempt(code >= 500 ? "GitHub antwortet gerade nicht (" + code + ")"
                         : "Download fehlgeschlagen (" + code + ")", UpdateCheck.retryable(code));
             }
+            if (!UpdateCheck.allowedDownloadHost(conn.getURL().toString())) {
+                return new Attempt("Die Download-Adresse ist nicht erlaubt. Update abgebrochen.", false);
+            }
             long total = conn.getContentLengthLong();
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
 
             sessionId = installer.createSession(params);
+            boolean mismatch = false;
             try (PackageInstaller.Session session = installer.openSession(sessionId)) {
                 // Reihenfolge laut Android-Doku: schreiben, fsync, Stream EINMAL schließen, dann commit.
-                // Vorher schloss try-with-resources den Stream nach dem commit ein zweites Mal. Der Stream
-                // des Systems verträgt das nicht („write failed: EBADF“), und der Fehlerzweig unten verwarf
-                // daraufhin die schon übergebene Installation („INSTALL_FAILED_ABORTED“, Arts Test am 8. Nov.).
                 try (InputStream in = conn.getInputStream();
                      OutputStream out = session.openWrite("jarvis.apk", 0, total)) {
                     byte[] buf = new byte[64 * 1024];
@@ -131,6 +133,7 @@ final class AppUpdater {
                     int n;
                     while ((n = in.read(buf)) != -1) {
                         out.write(buf, 0, n);
+                        digest.update(buf, 0, n);
                         done += n;
                         int percent = total > 0 ? (int) (done * 100 / total) : -1;
                         if (percent >= 0 && percent / 10 != lastPercent / 10) {
@@ -140,26 +143,29 @@ final class AppUpdater {
                         }
                     }
                     session.fsync(out);
-                } // hier wird der Stream genau einmal geschlossen
-                Intent result = new Intent(activity, UpdateReceiver.class).setAction(ACTION_RESULT);
-                // MUTABLE: Android trägt Status und ggf. den Bestätigungsdialog als Extras ein.
-                PendingIntent pi = PendingIntent.getBroadcast(activity, sessionId, result,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
-                activity.runOnUiThread(() -> progress.status("Build " + build + " wird installiert …"));
-                session.commit(pi.getIntentSender());
-                committed = true;
+                }
+                if (!UpdateCheck.sameSha256(hex(digest.digest()), sha256)) {
+                    mismatch = true;
+                } else {
+                    Intent result = new Intent(activity, UpdateReceiver.class).setAction(ACTION_RESULT);
+                    PendingIntent pi = PendingIntent.getBroadcast(activity, sessionId, result,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
+                    activity.runOnUiThread(() -> progress.status("Build " + build + " wird installiert …"));
+                    session.commit(pi.getIntentSender());
+                    committed = true;
+                }
+            }
+            if (mismatch) {
+                abandon(installer, sessionId);
+                return new Attempt("Prüfsumme stimmt nicht. Update abgebrochen.", false);
             }
             return new Attempt(null, false);
+        } catch (Rejected e) {
+            return new Attempt(e.getMessage(), false);
         } catch (Exception e) {
             // Eine übergebene Installation nie verwerfen – Android meldet ihr Ergebnis an UpdateReceiver.
             if (committed) return new Attempt(null, false);
-            if (sessionId != -1) {
-                try {
-                    installer.abandonSession(sessionId);
-                } catch (Exception ignored) {
-                    // schon weg
-                }
-            }
+            abandon(installer, sessionId);
             // Netz weg, Zeitüberschreitung, abgerissener Download: neuer Versuch mit neuer Sitzung.
             return new Attempt("Update fehlgeschlagen: "
                     + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()),
@@ -167,5 +173,51 @@ final class AppUpdater {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+    private static void abandon(PackageInstaller installer, int sessionId) {
+        if (sessionId == -1) return;
+        try {
+            installer.abandonSession(sessionId);
+        } catch (Exception ignored) {
+            // schon weg
+        }
+    }
+
+    /** Eigene Ausnahme, damit eine verbotene Adresse nicht als Netzfehler erneut versucht wird. */
+    private static final class Rejected extends Exception {
+        Rejected(String message) {
+            super(message);
+        }
+    }
+
+    private static HttpURLConnection openAllowed(String start) throws java.io.IOException, Rejected {
+        String current = start;
+        for (int hop = 0; hop < 5; hop++) {
+            if (!UpdateCheck.allowedDownloadHost(current)) {
+                throw new Rejected("Die Download-Adresse ist nicht erlaubt. Update abgebrochen.");
+            }
+            HttpURLConnection conn = (HttpURLConnection) new URL(current).openConnection();
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(30000);
+            conn.setInstanceFollowRedirects(false);
+            conn.setRequestProperty("user-agent", "Jarvis-App");
+            int code = conn.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String loc = conn.getHeaderField("Location");
+                conn.disconnect();
+                if (loc == null || loc.isEmpty()) throw new java.io.IOException("Weiterleitung ohne Ziel");
+                current = new URL(new URL(current), loc).toString();
+                continue;
+            }
+            return conn;
+        }
+        throw new java.io.IOException("Zu viele Weiterleitungen");
+    }
+
+    private static String hex(byte[] raw) {
+        StringBuilder out = new StringBuilder(raw.length * 2);
+        for (byte value : raw) out.append(String.format(java.util.Locale.ROOT, "%02x", value & 0xff));
+        return out.toString();
     }
 }

@@ -78,6 +78,9 @@ public class SettingsActivity extends AppCompatActivity {
         setupOpenAi();
         showCredentialsError();
         b.versionText.setText("Jarvis " + versionName());
+        b.checkUpdate.setOnClickListener(v -> startActivity(new Intent(this, MainActivity.class)
+                .putExtra("sucheupdate", true)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
         hideTicks(b.sliderSensitivity, b.sliderBargeIn, b.sliderPause, b.sliderCostLimit, b.sliderRate, b.sliderPitch,
                 b.sliderOpenAiTokens, b.sliderElevenChars, b.sliderElevenSpeed, b.sliderElevenStability,
                 b.sliderElevenSimilarity, b.sliderElevenStyle);

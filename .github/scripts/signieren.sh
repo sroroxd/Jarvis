@@ -3,20 +3,22 @@
 set -euo pipefail
 case "${GITHUB_REF:-}" in
   refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e)
-  # Eigene Paket-ID, eigener temporärer Schlüssel: keinerlei Rotation oder Änderung der Produktivsignatur.
+  # Dauerhafter Schlüssel nur aus Secrets. Ein Wegwerfschlüssel würde das Selbst-Update unmöglich machen.
+  if [ -z "${JARVIS_UPDATE_KEYSTORE_B64:-}" ] || [ -z "${JARVIS_UPDATE_STORE_PASSWORD:-}" ] || [ -z "${JARVIS_UPDATE_KEY_PASSWORD:-}" ]; then
+    echo "::warning::OpenAI-Test-APK wird nicht veröffentlicht: JARVIS_UPDATE_KEYSTORE_B64, JARVIS_UPDATE_STORE_PASSWORD oder JARVIS_UPDATE_KEY_PASSWORD fehlt. Anleitung: docs/SELBST-UPDATE.md"
+    echo 'signed=false' >> "$GITHUB_OUTPUT"
+    exit 0
+  fi
   umask 077
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
-  export JARVIS_TEST_SIGN_PASS
-  JARVIS_TEST_SIGN_PASS=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
-  keytool -genkeypair -noprompt -keystore "$tmp/test.p12" -storetype PKCS12 \
-    -storepass:env JARVIS_TEST_SIGN_PASS -keypass:env JARVIS_TEST_SIGN_PASS \
-    -alias jarvis-openai-test -keyalg RSA -keysize 3072 -validity 365 \
-    -dname 'CN=Jarvis OpenAI Test' >/dev/null 2>&1
+  printf '%s' "$JARVIS_UPDATE_KEYSTORE_B64" | base64 --decode > "$tmp/update.p12"
+  alias="${JARVIS_UPDATE_KEY_ALIAS:-jarvis-update}"
   sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK fehlt}}"
   apksigner=$(find "$sdk/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -1)
-  "$apksigner" sign --ks "$tmp/test.p12" --ks-key-alias jarvis-openai-test \
-    --ks-pass env:JARVIS_TEST_SIGN_PASS --key-pass env:JARVIS_TEST_SIGN_PASS \
+  "$apksigner" sign --ks "$tmp/update.p12" --ks-key-alias "$alias" \
+    --ks-pass env:JARVIS_UPDATE_STORE_PASSWORD --key-pass env:JARVIS_UPDATE_KEY_PASSWORD \
+    --min-sdk-version 30 \
     --out app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/app-release-unsigned.apk
   "$apksigner" verify --verbose --min-sdk-version 30 app/build/outputs/apk/release/app-release.apk
   echo 'signed=true' >> "$GITHUB_OUTPUT"

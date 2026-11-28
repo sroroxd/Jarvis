@@ -2,8 +2,8 @@ plugins {
     id 'com.android.application'
 }
 
-def runNumber = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '194')
-// 1.0.179-test ist Build 179. Jede Fassung dieser Linie bleibt darüber, auch ohne CI-Zähler.
+def runNumber = Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '196')
+// Mindestens 196, damit diese Fassung über 1.0.195-test liegt. In der CI ist die Zahl der Workflow-Lauf.
 // Zweig, aus dem gebaut wurde – die Test-App fragt damit auf GitHub nach einer neueren Version.
 def branchName = (System.getenv('GITHUB_REF_NAME') ?: '').replaceAll('[^A-Za-z0-9._/-]', '')
 
@@ -46,8 +46,8 @@ android {
         applicationId openAiTest ? 'de.art.jarvis.openaitest' : testApp ? 'de.art.jarvis.test' : 'de.art.jarvis'
         minSdk 30
         targetSdk 35
-        versionCode 195
-        versionName testApp ? "1.0.195-test" : "1.0.195"
+        versionCode Math.max(runNumber, 196)
+        versionName testApp ? "1.0.${Math.max(runNumber, 196)}-test" : "1.0.${Math.max(runNumber, 196)}"
         resValue 'string', 'app_name', openAiTest ? 'Jarvis OpenAI Test' : testApp ? 'Jarvis Test' : 'Jarvis'
         resValue 'string', 'listen_name', openAiTest ? 'Jarvis OpenAI sprechen' : testApp ? 'Jarvis Test sprechen' : 'Jarvis sprechen'
         buildConfigField 'boolean', 'TEST_APP', testApp ? 'true' : 'false'

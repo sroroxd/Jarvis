@@ -86,7 +86,7 @@ if vorne | grep -q SettingsActivity; then
   # „Sprechpause“ gibt es schon lange: ist es sichtbar, hat das Auslesen funktioniert – dann ist ein fehlendes
   # neues Bedienelement ein echter Fehler. Ist selbst „Sprechpause“ nicht auslesbar, lag es am Emulator (nur Hinweis).
   if grep -qF "Sprechpause" shots/einstellungen_ui.txt || grep -qF "Stimmsystem" shots/einstellungen_ui.txt; then
-    for label in "Tagesgrenze" "Stimmsystem" "Gabor" "ElevenLabs-Zeichen" "OpenAI-Token"; do
+    for label in "Tagesgrenze" "Stimmsystem" "Gabor" "ElevenLabs-Zeichen" "OpenAI-Token" "Nach Updates suchen"; do
       if grep -qF "$label" shots/einstellungen_ui.txt; then
         say "  Einstellung vorhanden: $label"
       else
@@ -362,6 +362,28 @@ if [ "$PKG" = de.art.jarvis.openaitest ]; then
   if adb logcat -d 2>/dev/null | grep -E "api\.(openai|elevenlabs)\.com" >/dev/null; then
     say "FEHLER: Umschalten hat einen bezahlten API-Host berührt"
     uifail=1
+  fi
+fi
+
+# Update-Dialog ohne Netz: nur anzeigen und „Später“ tippen.
+if [ "$PKG" = de.art.jarvis.openaitest ]; then
+  say "Update-Dialog:"
+  adb shell am start -n "$ACT" --ez testupdate true > /dev/null 2>&1
+  sleep 3
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+  dialog=$(adb shell cat /sdcard/ui.xml 2>/dev/null || true)
+  echo "$dialog" | grep -q "Jetzt aktualisieren" || { say "FEHLER Update-Dialog ohne „Jetzt aktualisieren“"; uifail=1; }
+  echo "$dialog" | grep -q "Später" || { say "FEHLER Update-Dialog ohne „Später“"; uifail=1; }
+  echo "$dialog" | grep -q "Testhinweis" || { say "FEHLER Update-Hinweis fehlt"; uifail=1; }
+  bounds=$(echo "$dialog" | grep -oE 'text="Später"[^>]*bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' \
+    | grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | head -1 || true)
+  if [ -n "$bounds" ]; then
+    read -r x1 y1 x2 y2 <<< "$(echo "$bounds" | tr -c '0-9' ' ')"
+    adb shell input tap $(( (x1 + x2) / 2 )) $(( (y1 + y2) / 2 ))
+    sleep 1
+    say "  „Später“ angetippt"
+  else
+    say "FEHLER „Später“ nicht antippbar"; uifail=1
   fi
 fi
 

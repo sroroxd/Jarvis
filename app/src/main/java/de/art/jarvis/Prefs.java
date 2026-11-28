@@ -301,6 +301,15 @@ public final class Prefs {
         return Costs.overLimit(costToday(day), costLimitCents());
     }
 
+    /** Build, den Art mit „Später“ zurückgestellt hat. Die nächste höhere Fassung wird wieder angeboten. */
+    public int skippedUpdateBuild() {
+        return sp.getInt("update_later_build", 0);
+    }
+
+    public void setSkippedUpdateBuild(int build) {
+        sp.edit().putInt("update_later_build", Math.max(0, build)).apply();
+    }
+
     /** Tag, an dem Jarvis die Tagesgrenze schon angesagt hat (nur einmal pro Tag). */
     public String costLimitNoticeDay() {
         return sp.getString("cost_limit_notice_day", "");

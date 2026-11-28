@@ -16,7 +16,7 @@ Anbieter und Stimme sind getrennt.
 
 ### Was diese Fassung nicht ist
 
-- Der Signierschlüssel von **1.0.179-test** liegt nicht vor. Die CI von `feature/openai-realtime-tft-vision` hat für Build 179 bei jedem Lauf einen neuen Schlüssel erzeugt und danach gelöscht. Diese Fassung behält die Paket-ID `de.art.jarvis.openaitest` und eine höhere Versionsnummer (mindestens 194). **Sie installiert sich nicht über 1.0.179-test**, solange der alte Schlüssel fehlt. Es wird kein neuer Schlüssel erfunden und ins Repo gelegt. Vor dem Installieren die alte App **Jarvis OpenAI Test** entfernen, nicht die Produktiv-App `de.art.jarvis`. Auch der nächste CI-Lauf signiert wieder mit einem flüchtigen Schlüssel, der nicht für das darauffolgende Update wiederverwendet wird.
+- Selbst-Update sucht nur das Release des eigenen Zweigs. Der dauerhafte Signierschlüssel liegt in GitHub-Secrets, nicht im Repo. Anlegen und die einmalige Hand-Installation stehen in [`docs/SELBST-UPDATE.md`](docs/SELBST-UPDATE.md). Solange die Secrets fehlen, veröffentlicht die CI keine APK. Die Builds 179 bis 195 hatten flüchtige Schlüssel und lassen sich nicht per Update überdecken.
 - Kein Live-Anruf bei OpenAI, Claude oder ElevenLabs in dieser Prüfung. Mikrofon, Echo, echte TFT-Bilder auf dem S24 Ultra und die echte Stimme Gabor sind damit nicht abgenommen.
 - Die OpenAI-Sitzung endet nach zehn Minuten und verbindet sich nicht von selbst neu. Das Token-Limit ist eine lokale Bremse, kein Kontingent bei OpenAI.
 - Websuche, GitHub-Wünsche, Termux-Agent und dauerhaftes Gedächtnis bleiben an Claude gebunden und sind im OpenAI-Modus aus.
@@ -27,7 +27,7 @@ Anbieter und Stimme sind getrennt.
 Nur der Zweig `feature/openai-realtime-tft-vision` baut diese Variante mit
 `-PtestApp -PopenAiTest`. Paket: `de.art.jarvis.openaitest`, Name: **Jarvis OpenAI Test**.
 Die installierte Produktiv-App `de.art.jarvis`, ihre Daten und ihre Signatur werden nicht verändert.
-Die automatische Update-Suche über andere Testzweige ist für diese Variante ausgeschaltet.
+Die Update-Suche nimmt nur das Release dieses Zweigs (`test-<Zweig>`), nicht die höchste Test-App eines anderen Pakets.
 
 ## Auf dem Handy
 

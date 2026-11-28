@@ -1,18 +1,22 @@
 package de.art.jarvis;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.net.HttpURLConnection;
+import java.net.URI;
 import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Prüft, ob auf GitHub eine neuere Version liegt als die installierte.
- *
- * Anlass: Art hat mehrfach eine veraltete Test-App getestet, weil der Download-Link gleich bleibt
- * und nichts verrät, welche Version gerade drauf ist. Jetzt meldet die App das selbst.
- *
- * Test-App: Vorab-Version „test-<Zweig>“, deren Name die Build-Nummer trägt („… Build 245)“).
- * Normale App: neueste Version „v1.0.<Build>“. Die Build-Nummer ist der versionCode.
+ * Prüft, ob auf GitHub eine neuere Fassung des eigenen Kanals liegt.
+ * Produktiv-App: neuestes stabiles Release. Test- und OpenAI-App: nur das Release
+ * des eigenen Zweigs ({@code test-<Zweig>}), nie eine APK eines anderen Pakets.
  */
 final class UpdateCheck {
     private static final String API = "https://api.github.com/repos/sroroxd/Jarvis/releases/";
@@ -22,46 +26,53 @@ final class UpdateCheck {
     static final class Result {
         final int build;
         final String url;
-        /** Dieselbe Datei über die GitHub-API (leer, wenn unbekannt) – siehe {@link #downloadUrls}. */
         final String apiUrl;
+        /** SHA-256 der APK, klein, ohne Präfix. Leer, wenn GitHub keine Prüfsumme geliefert hat. */
+        final String sha256;
+        final String notes;
 
         Result(int build, String url) {
-            this(build, url, "");
+            this(build, url, "", "", "");
         }
 
         Result(int build, String url, String apiUrl) {
+            this(build, url, apiUrl, "", "");
+        }
+
+        Result(int build, String url, String apiUrl, String sha256, String notes) {
             this.build = build;
             this.url = url;
             this.apiUrl = apiUrl == null ? "" : apiUrl;
+            this.sha256 = sha256 == null ? "" : sha256.toLowerCase(Locale.ROOT).replace("sha256:", "");
+            this.notes = notes == null ? "" : notes;
         }
     }
 
-    private static final String API_ASSETS = API + "assets/";
+    /** Ergebnis einer Suche: entweder ein Update, ein Hinweis, oder beides leer. */
+    static final class Status {
+        final Result update;
+        final String notice;
 
-    /**
-     * Reihenfolge der Download-Adressen. Zuerst die API-Adresse der Datei (mit „Accept: application/octet-stream“),
-     * dann der normale Link. Anlass, 8. Nov.: Der normale Link github.com/…/releases/download/… antwortete zwei von
-     * drei Malen nach 11 s mit 504, die API-Adresse jedes Mal in unter 2 s – Art bekam Build 75 nicht aufs Handy.
-     */
-    static String[] downloadUrls(String apiUrl, String url) {
-        boolean api = apiUrl != null && apiUrl.startsWith(API_ASSETS);
-        if (api && url != null && !url.isEmpty()) return new String[] {apiUrl, url};
-        if (api) return new String[] {apiUrl};
-        return new String[] {url};
-    }
+        private Status(Result update, String notice) {
+            this.update = update;
+            this.notice = notice == null ? "" : notice;
+        }
 
-    static boolean isApiUrl(String url) {
-        return url != null && url.startsWith(API_ASSETS);
-    }
+        static Status none() {
+            return new Status(null, "");
+        }
 
-    /** Lohnt ein neuer Versuch? Serverfehler (5xx), „zu viele Anfragen“ (429) und Sperre wegen Abfragegrenze (403). */
-    static boolean retryable(int httpCode) {
-        return httpCode >= 500 || httpCode == 429 || httpCode == 403;
+        static Status notice(String text) {
+            return new Status(null, text);
+        }
+
+        static Status update(Result result) {
+            return new Status(result, "");
+        }
     }
 
     private UpdateCheck() {}
 
-    /** Build-Nummer aus Release-Name oder -Tag; 0, wenn keine zu finden ist. */
     static int buildNumber(String name, String tag) {
         if (name != null) {
             Matcher m = BUILD_IN_NAME.matcher(name);
@@ -74,77 +85,160 @@ final class UpdateCheck {
         return 0;
     }
 
-    /** Liste der letzten Releases (für die Test-App). */
-    private static final String LIST = "https://api.github.com/repos/sroroxd/Jarvis/releases?per_page=30";
-
-    /**
-     * Adresse der Release-Abfrage. Leerer Zweig bei einer Test-App = lokal gebaut → keine Prüfung.
-     * Die Test-App schaut über ALLE Zweige: Alle Test-Apps teilen eine Paket-ID, und die höchste
-     * Build-Nummer ist der neueste geprüfte Stand – egal aus welchem Zweig. Vorher sah eine Test-App
-     * nur ihren eigenen Zweig und bemerkte neue Zweige nie.
-     */
-    static String releaseUrl(boolean testApp, String branch) {
-        if (!testApp) return API + "latest";
-        if (branch == null || branch.trim().isEmpty()) return null;
-        return LIST;
+    /** Tag des eigenen Kanals. Leer bei der Produktiv-App (die nimmt „latest“). */
+    static String channelTag(boolean testApp, String branch) {
+        if (!testApp) return "";
+        if (branch == null || branch.trim().isEmpty()) return "";
+        return "test-" + branch.trim();
     }
 
-    /** Ein Release mit APK als Ergebnis, sonst null. */
-    static Result fromRelease(org.json.JSONObject json) {
+    static String assetName(boolean testApp) {
+        return testApp ? "JarvisTest.apk" : "Jarvis.apk";
+    }
+
+    static String releaseUrl(boolean testApp, String branch) {
+        if (!testApp) return API + "latest";
+        String tag = channelTag(testApp, branch);
+        if (tag.isEmpty()) return null;
+        return API + "tags/" + URLEncoder.encode(tag, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    /** Nur diese Hosts dürfen die APK ausliefern. Die API selbst ist kein Download. */
+    static boolean allowedDownloadHost(String url) {
+        if (url == null || url.isEmpty()) return false;
+        URI uri;
+        try {
+            uri = URI.create(url.trim());
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme())) return false;
+        String host = uri.getHost();
+        if (host == null) return false;
+        host = host.toLowerCase(Locale.ROOT);
+        return "github.com".equals(host)
+                || "objects.githubusercontent.com".equals(host)
+                || "release-assets.githubusercontent.com".equals(host);
+    }
+
+    static boolean sameSha256(String actual, String expected) {
+        String a = normalizeSha(actual);
+        String e = normalizeSha(expected);
+        return a.length() == 64 && a.equals(e);
+    }
+
+    static String normalizeSha(String value) {
+        if (value == null) return "";
+        String v = value.trim().toLowerCase(Locale.ROOT);
+        if (v.startsWith("sha256:")) v = v.substring("sha256:".length());
+        return v.matches("[0-9a-f]{64}") ? v : "";
+    }
+
+    /** Lohnt ein neuer Download-Versuch? Nicht bei einer falschen Prüfsumme oder einer verbotenen Adresse. */
+    static boolean retryable(int httpCode) {
+        return httpCode >= 500 || httpCode == 429 || httpCode == 403;
+    }
+
+    static boolean rateLimited(int httpCode, String body) {
+        if (httpCode == 429) return true;
+        if (httpCode != 403 || body == null) return false;
+        String lower = body.toLowerCase(Locale.ROOT);
+        return lower.contains("rate limit") || lower.contains("api rate limit");
+    }
+
+    /**
+     * Wertet eine GitHub-Antwort aus, ohne selbst ins Netz zu gehen.
+     * @param manual true: auch „kein Update“ und Fehler werden als Hinweis formuliert.
+     */
+    static Status interpret(int httpCode, String body, boolean testApp, String branch, int installed, boolean manual) {
+        if (rateLimited(httpCode, body)) {
+            return Status.notice("GitHub-Abfragegrenze erreicht. Bitte später noch einmal nach Updates suchen.");
+        }
+        if (httpCode == 404) {
+            return manual ? Status.notice("Für diese Fassung liegt noch kein Release.") : Status.none();
+        }
+        if (httpCode != 200 || body == null || body.isEmpty()) {
+            return manual ? Status.notice("Die Suche ist fehlgeschlagen. Bitte später noch einmal.") : Status.none();
+        }
+        try {
+            JSONObject json = new JSONObject(body);
+            if (testApp && !channelTag(testApp, branch).equals(json.optString("tag_name", ""))) {
+                return manual ? Status.notice("Das Release gehört nicht zu dieser Fassung.") : Status.none();
+            }
+            Result found = fromRelease(json, assetName(testApp));
+            if (found == null) {
+                return manual ? Status.notice("Im Release liegt keine passende APK.") : Status.none();
+            }
+            if (!allowedDownloadHost(found.url)) {
+                return Status.notice("Die Download-Adresse ist nicht erlaubt. Update abgebrochen.");
+            }
+            if (found.sha256.isEmpty()) {
+                return Status.notice("Dem Release fehlt die SHA-256-Prüfsumme. Update abgebrochen.");
+            }
+            if (found.build <= installed) {
+                return manual ? Status.notice("Installiert ist schon Build " + installed + ".") : Status.none();
+            }
+            return Status.update(found);
+        } catch (JSONException e) {
+            return manual ? Status.notice("Die Antwort von GitHub war unlesbar.") : Status.none();
+        }
+    }
+
+    static Result fromRelease(JSONObject json) {
+        return fromRelease(json, null);
+    }
+
+    /** {@code assetName} null: irgendeine APK. Sonst nur genau diese Datei. */
+    static Result fromRelease(JSONObject json, String assetName) {
         if (json == null) return null;
         int build = buildNumber(json.optString("name", ""), json.optString("tag_name", ""));
         if (build <= 0) return null;
-        org.json.JSONArray assets = json.optJSONArray("assets");
-        if (assets != null) {
-            for (int i = 0; i < assets.length(); i++) {
-                org.json.JSONObject a = assets.optJSONObject(i);
-                if (a != null && a.optString("name", "").endsWith(".apk")) {
-                    String url = a.optString("browser_download_url", "");
-                    String api = a.optString("url", "");
-                    if (!url.isEmpty()) return new Result(build, url, isApiUrl(api) ? api : "");
-                }
+        JSONObject asset = pickAsset(json.optJSONArray("assets"), assetName);
+        String notes = json.optString("body", "");
+        if (asset != null) {
+            String url = asset.optString("browser_download_url", "");
+            String api = asset.optString("url", "");
+            if (!url.isEmpty()) {
+                return new Result(build, url, api.startsWith(API + "assets/") ? api : "",
+                        normalizeSha(asset.optString("digest", "")), notes);
             }
         }
+        if (assetName != null) return null;
         String page = json.optString("html_url", "");
-        return page.isEmpty() ? null : new Result(build, page);
+        return page.isEmpty() ? null : new Result(build, page, "", "", notes);
     }
 
-    /** Die Test-App mit der höchsten Build-Nummer (Vorab-Versionen „test-…“ mit APK), sonst null. */
-    static Result newestTestApp(org.json.JSONArray releases) {
-        Result best = null;
-        if (releases == null) return null;
-        for (int i = 0; i < releases.length(); i++) {
-            org.json.JSONObject rel = releases.optJSONObject(i);
-            if (rel == null || !rel.optString("tag_name", "").startsWith("test-")) continue;
-            Result r = fromRelease(rel);
-            if (r == null || !r.url.endsWith(".apk")) continue;
-            if (best == null || r.build > best.build) best = r;
+    private static JSONObject pickAsset(JSONArray assets, String assetName) {
+        if (assets == null) return null;
+        JSONObject any = null;
+        for (int i = 0; i < assets.length(); i++) {
+            JSONObject asset = assets.optJSONObject(i);
+            if (asset == null || !asset.optString("name", "").endsWith(".apk")) continue;
+            if (assetName == null) return asset;
+            if (assetName.equals(asset.optString("name", ""))) return asset;
+            if (any == null) any = asset;
         }
-        return best;
+        return assetName == null ? any : null;
     }
 
-    /**
-     * Fragt GitHub (blockierend – nur aus einem Hintergrund-Thread aufrufen).
-     * @return das Release, wenn es neuer ist als {@code installedBuild}; sonst null (auch bei jedem Fehler).
-     */
-    static Result fetchNewer(boolean testApp, String branch, int installedBuild) {
+    static Status fetch(boolean testApp, String branch, int installed, boolean manual) {
         String address = releaseUrl(testApp, branch);
-        if (address == null) return null;
+        if (address == null) {
+            return manual ? Status.notice("Für diesen lokalen Bau gibt es keinen Update-Kanal.") : Status.none();
+        }
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(address).openConnection();
             conn.setConnectTimeout(8000);
             conn.setReadTimeout(8000);
+            conn.setInstanceFollowRedirects(false);
             conn.setRequestProperty("accept", "application/vnd.github+json");
-            conn.setRequestProperty("user-agent", "Jarvis-App"); // GitHub verlangt einen User-Agent
-            if (conn.getResponseCode() != 200) return null;
-            String body = Io.readAll(conn.getInputStream());
-            Result r = testApp
-                    ? newestTestApp(new org.json.JSONArray(body))
-                    : fromRelease(new org.json.JSONObject(body));
-            return r != null && r.build > installedBuild ? r : null;
+            conn.setRequestProperty("user-agent", "Jarvis-App");
+            int code = conn.getResponseCode();
+            String payload = Io.readAll(code >= 400 ? conn.getErrorStream() : conn.getInputStream());
+            return interpret(code, payload, testApp, branch, installed, manual);
         } catch (Exception e) {
-            return null; // kein Netz o. Ä. – dann eben beim nächsten Start
+            return manual ? Status.notice("Die Suche ist fehlgeschlagen. Bitte später noch einmal.") : Status.none();
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -157,5 +251,4 @@ final class UpdateCheck {
             return 0;
         }
     }
-
 }

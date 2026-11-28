@@ -70,6 +70,10 @@ jobs:
           JARVIS_SIGNING_STORE_PASSWORD: ${{ secrets.JARVIS_SIGNING_STORE_PASSWORD }}
           JARVIS_SIGNING_KEY_PASSWORD: ${{ secrets.JARVIS_SIGNING_KEY_PASSWORD }}
           JARVIS_SIGNING_LINEAGE_B64: ${{ secrets.JARVIS_SIGNING_LINEAGE_B64 }}
+          JARVIS_UPDATE_KEYSTORE_B64: ${{ secrets.JARVIS_UPDATE_KEYSTORE_B64 }}
+          JARVIS_UPDATE_STORE_PASSWORD: ${{ secrets.JARVIS_UPDATE_STORE_PASSWORD }}
+          JARVIS_UPDATE_KEY_PASSWORD: ${{ secrets.JARVIS_UPDATE_KEY_PASSWORD }}
+          JARVIS_UPDATE_KEY_ALIAS: ${{ secrets.JARVIS_UPDATE_KEY_ALIAS }}
         run: bash .github/scripts/signieren.sh
 
       - name: APKs ablegen

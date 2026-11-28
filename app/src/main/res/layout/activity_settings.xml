@@ -1353,6 +1353,15 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <Button
+                android:id="@+id/checkUpdate"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:text="Nach Updates suchen" />
+
             <TextView
                 android:id="@+id/versionText"
                 android:layout_width="match_parent"

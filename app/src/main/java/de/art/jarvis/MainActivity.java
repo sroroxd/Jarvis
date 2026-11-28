@@ -63,6 +63,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         prefs = new Prefs(this);
         readDemo(getIntent());
         readTestHooks(getIntent());
+        readUpdateRequest(getIntent());
         // Build-Nummer sichtbar – so sieht man auf jedem Bildschirmfoto, welche Version läuft.
         b.subtitle.setText("Dein persönlicher Assistent · " + (BuildConfig.TEST_APP ? "Test-Build " : "Build ")
                 + BuildConfig.VERSION_CODE);
@@ -138,6 +139,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         super.onNewIntent(intent);
         readDemo(intent);
         readTestHooks(intent);
+        readUpdateRequest(intent);
         render();
     }
 
@@ -238,39 +240,69 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
      * Nummerierung und würden sonst immer einen Hinweis zeigen.
      */
     private void checkForUpdate() {
-        // Eigene Paket-ID und temporäre Testsignatur: keine APK anderer Testzweige als Update anbieten.
-        if (BuildConfig.OPENAI_TEST) return;
+        checkForUpdate(false);
+    }
+
+    private void readUpdateRequest(Intent intent) {
+        if (intent == null) return;
+        if (intent.getBooleanExtra("sucheupdate", false)) {
+            intent.removeExtra("sucheupdate");
+            checkForUpdate(true);
+        }
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("testupdate", false)) {
+            b.getRoot().post(() -> showUpdateOffer(new UpdateCheck.Result(999,
+                    "https://github.com/sroroxd/Jarvis/releases/download/test-dialog/JarvisTest.apk",
+                    "", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                    "Testhinweis für den Dialog. Es wird nichts heruntergeladen, solange du „Später“ tippst.")));
+        }
+    }
+
+    /**
+     * Sucht die neuere Fassung des eigenen Kanals. Automatisch höchstens alle 30 Minuten und nie im
+     * Debug-Build (der Emulator soll GitHub nicht anfragen). „Nach Updates suchen“ fragt immer.
+     */
+    private void checkForUpdate(boolean manual) {
         boolean debuggable = BuildConfig.DEBUG;
-        if (debuggable || demo != null) return;
+        if (!manual && (debuggable || demo != null)) return;
         long now = android.os.SystemClock.elapsedRealtime();
-        if (lastUpdateCheck != 0 && now - lastUpdateCheck < 30 * 60 * 1000L) return;
-        lastUpdateCheck = now;
+        if (!manual && lastUpdateCheck != 0 && now - lastUpdateCheck < 30 * 60 * 1000L) return;
+        if (!manual) lastUpdateCheck = now;
         new Thread(() -> {
-            UpdateCheck.Result r = UpdateCheck.fetchNewer(BuildConfig.TEST_APP, BuildConfig.BRANCH, BuildConfig.VERSION_CODE);
-            if (r == null) return;
+            UpdateCheck.Status status = UpdateCheck.fetch(BuildConfig.TEST_APP, BuildConfig.BRANCH,
+                    BuildConfig.VERSION_CODE, manual);
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
-                Snackbar.make(b.getRoot(), "Neuere " + (BuildConfig.TEST_APP ? "Test-Version" : "Version")
-                                + " liegt bereit: Build " + r.build + " (installiert: " + BuildConfig.VERSION_CODE + ").",
-                                Snackbar.LENGTH_INDEFINITE)
-                        .setAction("Installieren", v -> installUpdate(r))
-                        .show();
+                if (status.update != null) {
+                    if (!manual && prefs.skippedUpdateBuild() == status.update.build) return;
+                    showUpdateOffer(status.update);
+                } else if (!status.notice.isEmpty() && (manual || status.notice.contains("Abfragegrenze"))) {
+                    Snackbar.make(b.getRoot(), status.notice, Snackbar.LENGTH_LONG).show();
+                }
             });
         }, "Jarvis-UpdateCheck").start();
     }
 
+    private void showUpdateOffer(UpdateCheck.Result r) {
+        String notes = r.notes == null ? "" : r.notes.trim();
+        if (notes.length() > 900) notes = notes.substring(0, 900) + " …";
+        if (notes.isEmpty()) notes = "Eine neuere geprüfte Fassung liegt bereit.";
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Neue Version: Build " + r.build)
+                .setMessage(notes)
+                .setPositiveButton("Jetzt aktualisieren", (dialog, which) -> installUpdate(r))
+                .setNegativeButton("Später", (dialog, which) -> prefs.setSkippedUpdateBuild(r.build))
+                .show();
+    }
+
     /** Neue Version direkt einspielen (ohne Browser, ohne Datei im Download-Ordner). */
     private void installUpdate(UpdateCheck.Result r) {
-        if (!r.url.endsWith(".apk")) { // kein APK am Release – dann eben die Seite öffnen
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r.url)));
-            } catch (Exception ignored) {
-                // kein Browser – sehr unwahrscheinlich
-            }
+        if (!r.url.endsWith(".apk") || !UpdateCheck.allowedDownloadHost(r.url)) {
+            Snackbar.make(b.getRoot(), "Die Download-Adresse ist nicht erlaubt. Update abgebrochen.",
+                    Snackbar.LENGTH_LONG).show();
             return;
         }
         Snackbar bar = Snackbar.make(b.getRoot(), "Build " + r.build + " wird geladen …", Snackbar.LENGTH_INDEFINITE);
-        boolean started = AppUpdater.install(this, r.apiUrl, r.url, r.build, new AppUpdater.Progress() {
+        boolean started = AppUpdater.install(this, r.url, r.sha256, r.build, new AppUpdater.Progress() {
             @Override
             public void status(String text) {
                 if (!isFinishing() && !isDestroyed()) bar.setText(text);
@@ -288,7 +320,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             bar.show();
         } else {
             lastUpdateCheck = 0; // nach dem Erlauben beim Zurückkehren gleich wieder anbieten
-            Toast.makeText(this, "Bitte „Apps aus dieser Quelle zulassen“ einschalten und zurückkehren.",
+            Toast.makeText(this, "Bitte „Unbekannte Apps installieren“ für Jarvis einschalten und zurückkehren.",
                     Toast.LENGTH_LONG).show();
         }
     }
