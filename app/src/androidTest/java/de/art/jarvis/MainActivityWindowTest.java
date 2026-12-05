@@ -78,6 +78,8 @@ public class MainActivityWindowTest {
             ViewGroup root = root();
             for (int height : new int[]{400, 320, 720, 400, 320, 720}) {
                 layout(root, height);
+                assertEquals("Die TFT-Live-Nachschlagehilfe zeigt keinen KI-Bildknopf", View.GONE,
+                        activity.findViewById(R.id.mainOpenAiImage).getVisibility());
                 if (height < 600) {
                     View reactor = activity.findViewById(R.id.reactor);
                     assertTrue("Kern bleibt deutlich bedienbar bei " + height + "dp", reactor.getHeight() >= dp(96));
@@ -92,7 +94,7 @@ public class MainActivityWindowTest {
                     assertTrue("Scrollbereich zeigt ein ganzes Bedienelement", scroll.getHeight() - scroll.getPaddingTop()
                             - scroll.getPaddingBottom() >= dp(48));
                     for (int id : new int[]{R.id.settingsButton, R.id.chipListen, R.id.chipGame,
-                            R.id.chipScreen, R.id.mainOpenAiImage}) {
+                            R.id.chipScreen}) {
                         View control = activity.findViewById(id);
                         Rect rect = new Rect();
                         control.getDrawingRect(rect);
