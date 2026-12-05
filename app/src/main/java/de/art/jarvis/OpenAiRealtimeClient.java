@@ -134,7 +134,9 @@ final class OpenAiRealtimeClient implements AutoCloseable {
     }
 
     /** Allgemeine Frage: keine Bildzeile und kein Spielhinweis. */
-    synchronized boolean respondGeneral() {
+    synchronized boolean respondGeneral() { return respondGeneral(""); }
+
+    synchronized boolean respondGeneral(String context) {
         if (!canRespond()) return false;
         try {
             if (!imageItem.isEmpty()) {
@@ -144,13 +146,15 @@ final class OpenAiRealtimeClient implements AutoCloseable {
             assistantItem = "";
             responsePending = true;
             cancelPending = false;
-            send(RealtimeProtocol.responseCreate(audioOut));
+            send(RealtimeProtocol.responseCreate(audioOut, false, context));
             return !closed;
         } catch (Exception e) { fail("Die Frage konnte nicht gesendet werden."); }
         return false;
     }
 
-    synchronized boolean respond(String jpeg, boolean fresh) {
+    synchronized boolean respond(String jpeg, boolean fresh) { return respond(jpeg, fresh, ""); }
+
+    synchronized boolean respond(String jpeg, boolean fresh, String context) {
         if (!canRespond()) return false;
         try {
             if (!imageItem.isEmpty()) send(new JSONObject().put("type", "conversation.item.delete").put("item_id", imageItem));
@@ -159,7 +163,7 @@ final class OpenAiRealtimeClient implements AutoCloseable {
             assistantItem = "";
             responsePending = true;
             cancelPending = false;
-            send(RealtimeProtocol.responseCreate(audioOut));
+            send(RealtimeProtocol.responseCreate(audioOut, true, context));
             return !closed;
         } catch (Exception e) { fail("Die Bildanfrage konnte nicht gesendet werden."); }
         return false;

@@ -33,6 +33,7 @@ final class OpenAiSession implements AutoCloseable {
     private final RealtimeAudio audio = new RealtimeAudio();
     private final OpenAiRealtimeClient client;
     private final boolean external;
+    private final java.util.function.Function<Boolean, String> coachContext;
     private SpeechChunker chunker = new SpeechChunker();
     private boolean externalStarted;
     private boolean closed;
@@ -44,8 +45,10 @@ final class OpenAiSession implements AutoCloseable {
     private final Runnable timeout = () -> stop("OpenAI-Test nach zehn Minuten beendet.");
     private final Runnable answerTimeout = () -> stop("OpenAI hat nicht rechtzeitig geantwortet. Sitzung beendet.");
 
-    OpenAiSession(Frames frames, Ui ui, boolean external) {
+    OpenAiSession(Frames frames, Ui ui, boolean external,
+                  java.util.function.Function<Boolean, String> coachContext) {
         this.frames = frames; this.ui = ui; this.external = external;
+        this.coachContext = coachContext;
         client = new OpenAiRealtimeClient(new OpenAiRealtimeClient.Listener() {
             @Override public void ready() { main.post(() -> {
                 if (closed) return;
@@ -150,7 +153,7 @@ final class OpenAiSession implements AutoCloseable {
             return;
         }
         client.setVision(false);
-        if (!client.respondGeneral()) {
+        if (!client.respondGeneral(coachContext.apply(false))) {
             main.postDelayed(() -> answerPlain(requestEpoch, retries + 1), 100);
             return;
         }
@@ -182,7 +185,7 @@ final class OpenAiSession implements AutoCloseable {
                 if (!sees()) { answerPlain(requestEpoch, 0); return; }
                 boolean fresh = frame != null && RealtimeProtocol.fresh(frame.at, requestedAt, SystemClock.elapsedRealtime());
                 client.setVision(true);
-                if (!client.respond(fresh ? frame.jpeg : null, fresh)) {
+                if (!client.respond(fresh ? frame.jpeg : null, fresh, coachContext.apply(fresh))) {
                     main.postDelayed(() -> captureWhenReady(requestEpoch, retries + 1), 100);
                     return;
                 }

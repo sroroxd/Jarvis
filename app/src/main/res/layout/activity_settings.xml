@@ -1375,6 +1375,12 @@
                         android:layout_height="wrap_content"
                         android:text="Spielmodus (TFT)" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/editCoachMemory"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="TFT-Gedächtnis" />
+
                     <com.google.android.material.materialswitch.MaterialSwitch
                         android:id="@+id/switchGame"
                         style="@style/Jarvis.Label"

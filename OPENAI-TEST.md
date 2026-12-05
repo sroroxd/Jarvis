@@ -173,3 +173,13 @@ Referenzen:
 - https://developer.android.com/identity/data/autobackup
 - https://developer.android.com/reference/android/media/projection/MediaProjectionConfig
 - https://developer.android.com/media/grow/media-projection#opt-out
+
+### TFT-Gedächtnis (Build 201)
+
+Unter **Einstellungen → Bildschirm & TFT → TFT-Gedächtnis** können beide Anbieter dieselben
+zusätzlichen Coaching-Regeln und eine ausdrücklich gespeicherte Match-Notiz verwenden.
+Die Regeln bleiben lokal auf dem Gerät. Eine Match-Notiz ist nur bei einem frischen,
+freigegebenen Spielbild Teil der Modellanfrage, gilt höchstens 75 Minuten und lässt sich
+bei einer neuen Partie separat löschen. Sie ist kein Beleg für den aktuellen Spielstand.
+Die App übernimmt keine Modellantworten, Screenshots oder Gesprächsprotokolle in dieses Gedächtnis.
+Das allgemeine Claude-Gedächtnis bleibt separat; TFT-Notizen landen nicht im Backup-Export.

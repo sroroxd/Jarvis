@@ -1132,7 +1132,53 @@ public class SettingsActivity extends AppCompatActivity {
         return "";
     }
 
+    private android.widget.EditText coachNoteField(String hint, String value) {
+        android.widget.EditText field = new android.widget.EditText(this);
+        field.setHint(hint);
+        field.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        field.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(CoachMemory.LIMIT)});
+        field.setText(value);
+        field.setMinLines(2);
+        field.setMaxLines(5);
+        return field;
+    }
+
+    private void editCoachMemory() {
+        String oldRules = prefs.coachRules();
+        String oldMatch = prefs.activeCoachMatch();
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
+        form.setPadding(padding, 0, padding, 0);
+        android.widget.TextView info = new android.widget.TextView(this);
+        info.setText("Für beide Anbieter. Zusätzliche Regeln bleiben auf dem Handy und werden bei TFT-Fragen "
+                + "mitgeschickt. Match-Notizen nur zu frischen Spielbildern; sie verfallen nach 75 Minuten. "
+                + "Bei einer neuen Partie die alte Notiz löschen. Keine Geheimnisse eintragen.");
+        form.addView(info);
+        android.widget.EditText rules = coachNoteField("Zusätzliche Coaching-Regeln", oldRules);
+        android.widget.EditText match = coachNoteField("Bestätigte Match-Notiz", oldMatch);
+        form.addView(rules);
+        form.addView(match);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.addView(form);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("TFT-Gedächtnis")
+                .setView(scroll)
+                .setPositiveButton("Speichern", (d, w) -> {
+                    String updatedRules = CoachMemory.normalize(text(rules));
+                    String updatedMatch = CoachMemory.normalize(text(match));
+                    if (!updatedRules.equals(oldRules)) prefs.setCoachRules(updatedRules);
+                    if (!updatedMatch.equals(oldMatch)) prefs.setCoachMatch(updatedMatch);
+                })
+                .setNeutralButton("Match-Notiz löschen", (d, w) -> prefs.setCoachMatch(""))
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
     private void wireHub() {
+        b.editCoachMemory.setOnClickListener(v -> editCoachMemory());
         b.rowProvider.setOnClickListener(v -> showPage("KI-Anbieter", b.cardProvider));
         b.rowVoice.setOnClickListener(v -> showPage("Stimme", b.voiceCard));
         b.rowTalk.setOnClickListener(v -> showPage("Gespräch", b.speechControlCard));

@@ -147,6 +147,29 @@ public final class Prefs {
         sp.edit().putString("memory", value == null ? "" : value.trim()).apply();
     }
 
+    String coachRules() { return sp.getString("coach_rules", ""); }
+
+    void setCoachRules(String value) {
+        sp.edit().putString("coach_rules", CoachMemory.normalize(value)).apply();
+    }
+
+    String activeCoachMatch() {
+        return CoachMemory.activeMatch(sp.getString("coach_match", ""),
+                sp.getLong("coach_match_at", 0), System.currentTimeMillis());
+    }
+
+    void setCoachMatch(String value) {
+        String note = CoachMemory.normalize(value);
+        SharedPreferences.Editor edit = sp.edit();
+        if (note.isEmpty()) edit.remove("coach_match").remove("coach_match_at");
+        else edit.putString("coach_match", note).putLong("coach_match_at", System.currentTimeMillis());
+        edit.apply();
+    }
+
+    String coachContext(boolean fresh) {
+        return CoachMemory.context(tftMode(), fresh, coachRules(), activeCoachMatch());
+    }
+
     // ------------------------------------------------------------ Premium-Stimme (ElevenLabs, optional)
 
     public String elevenKey() {

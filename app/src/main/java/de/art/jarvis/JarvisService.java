@@ -1520,7 +1520,7 @@ public class JarvisService extends Service {
         // Werkzeuge (Websuche, Kalender) nur im Alltag mit Claude – der Spielmodus bleibt schnell und nutzt die Tages-Meta.
         boolean withTools = !prefs.tftMode();
         String system = Persona.system(prefs.tftMode(), prefs.memory(), prefs.metaText(), prefs.metaDate(),
-                withTools, prefs.agentReady());
+                withTools, prefs.agentReady()) + prefs.coachContext(image != null);
         // Satzweise sprechen, während Claude noch schreibt (Handy-Stimme). ElevenLabs bekommt die Antwort weiter am
         // Stück – dort wäre jeder Satz eine eigene Anfrage.
         // ElevenLabs bekommt die Antwort am Stück. Handy- und Offline-Stimme sprechen Satz für Satz.
@@ -2062,7 +2062,7 @@ public class JarvisService extends Service {
             @Override public void stopSpeech() { stopSpeaking(); }
             @Override public boolean overTokenLimit() { return prefs.openAiOverTokenLimit(today()); }
             @Override public void noteTokens(long input, long output) { prefs.addOpenAiTokens(today(), input + output); }
-        }, external);
+        }, external, prefs::coachContext);
         openAi.start(prefs.openAiKey());
     }
 

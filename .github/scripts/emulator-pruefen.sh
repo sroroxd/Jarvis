@@ -2,7 +2,7 @@
 set -euo pipefail
 if [ "$GITHUB_REF" = refs/heads/main ]; then pkg=de.art.jarvis; else pkg=de.art.jarvis.test; fi
 case "$GITHUB_REF" in
-  refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e)
+  refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e|refs/heads/codex/blitzchen-lokales-gedaechtnis)
   pkg=de.art.jarvis.openaitest
   # Diese Variante hat keine Claude-Abhängigkeit und verwendet keine echten API-Schlüssel in der CI.
   unset JARVIS_TESTKEY

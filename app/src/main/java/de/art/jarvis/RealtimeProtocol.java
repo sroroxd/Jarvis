@@ -97,6 +97,16 @@ final class RealtimeProtocol {
         return event;
     }
 
+    /** Per-response prompt: match information never lives in the session-wide configuration. */
+    static JSONObject responseCreate(boolean audioOut, boolean vision, String context) throws JSONException {
+        JSONObject event = responseCreate(audioOut);
+        if (context == null || context.isEmpty()) return event;
+        JSONObject response = event.optJSONObject("response");
+        if (response == null) response = new JSONObject();
+        response.put("instructions", instructions(audioOut, vision) + context);
+        return event.put("response", response);
+    }
+
     static boolean fresh(long frameAt, long requestedAt, long now) {
         return frameAt > 0 && frameAt >= requestedAt - 250 && frameAt <= now && now - frameAt <= MAX_FRAME_AGE_MS;
     }

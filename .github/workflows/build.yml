@@ -54,7 +54,7 @@ jobs:
           if [ "$GITHUB_REF" != "refs/heads/main" ]; then variant="-PtestApp"; fi
           # Dieselbe Paket-ID wie JARVIS 1.0.179-test: de.art.jarvis.openaitest.
           case "$GITHUB_REF" in
-            refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e)
+            refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e|refs/heads/codex/blitzchen-lokales-gedaechtnis)
               variant="-PtestApp -PopenAiTest" ;;
           esac
           if ! gradle --no-daemon $variant :wakeword:test testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest 2>&1 | tee build.log; then

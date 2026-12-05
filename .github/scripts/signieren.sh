@@ -2,7 +2,7 @@
 # Nie auf den öffentlichen Altschlüssel oder einen Debugschlüssel zurückfallen.
 set -euo pipefail
 case "${GITHUB_REF:-}" in
-  refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e)
+  refs/heads/feature/openai-realtime-tft-vision|refs/heads/cursor/openai-stimme-unabhaengig-488e|refs/heads/codex/blitzchen-lokales-gedaechtnis)
   # Dauerhafter Schlüssel nur aus Secrets. Ein Wegwerfschlüssel würde das Selbst-Update unmöglich machen.
   if [ -z "${JARVIS_UPDATE_KEYSTORE_B64:-}" ] || [ -z "${JARVIS_UPDATE_STORE_PASSWORD:-}" ] || [ -z "${JARVIS_UPDATE_KEY_PASSWORD:-}" ]; then
     echo "::warning::OpenAI-Test-APK wird nicht veröffentlicht: JARVIS_UPDATE_KEYSTORE_B64, JARVIS_UPDATE_STORE_PASSWORD oder JARVIS_UPDATE_KEY_PASSWORD fehlt. Anleitung: docs/SELBST-UPDATE.md"
