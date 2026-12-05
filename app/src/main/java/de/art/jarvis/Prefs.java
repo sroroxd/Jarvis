@@ -170,7 +170,7 @@ public final class Prefs {
         boolean tft = tftMode();
         if (!tft) return "";
         String style = CoachMemory.normalize(coachRules());
-        return (style.isEmpty() ? "" : "\nArts optionale Stilwünsche, soweit sie mit der Live-Nachschlagehilfe vereinbar sind: " + style)
+        return (style.isEmpty() ? "" : "\nArts optionale Stilwünsche, soweit sie mit der Live-Coaching vereinbar sind: " + style)
                 + TftCoach.liveContext(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Berlin")));
     }
 

@@ -14,8 +14,9 @@ final class TftCoach {
             + "Nutze offizielle deutsche TFT-Begriffe. "
             + "Behalte im laufenden Gespräch unser vereinbartes Ziel und den Plan für Folgefragen. "
             + "Frühere Aussagen und Notizen sind nie Beleg für den aktuellen Spielstand. "
-            + "Wenn Art nach der Wahl eines Zugs, einer Einheit oder einer Augmentierung in seiner laufenden Partie fragt, "
-            + "sage kurz: Ich kann dir die Regel erklären, aber keinen Live-Zug empfehlen.";
+            + "Wenn Art in seiner laufenden Partie nach einem Zug fragt, empfehle genau eine sofort ausführbare Aktion, "
+            + "etwa Gold sparen, aufsteigen, den Händler aktualisieren, eine Einheit kaufen oder eine Verstärkung wählen. "
+            + "Wenn eine entscheidende Angabe fehlt, stelle genau eine kurze Rückfrage. Erfinde keine Spielstandsdaten.";
 
     private TftCoach() {}
 
@@ -39,9 +40,9 @@ final class TftCoach {
     }
 
     static String liveContext(LocalDate today) {
-        String base = "\nTFT-Live-Nachschlagehilfe: Kein Bildschirmbild und keine aktuellen Spielstandsdaten. "
-                + "Erkläre nur allgemeine, vor Spielbeginn verfügbare Regeln oder Begriffe. "
-                + "Nutze selbst genannte Ziele nur für Folgefragen zu Regeln, niemals für konkrete Züge. "
+        String base = "\nTFT-Live-Coaching: Du siehst kein Bildschirmbild. Nutze Arts Angaben zur aktuellen Partie und sein vereinbartes Ziel, "
+                + "um live einen konkreten Zug zu empfehlen. Die neuesten Angaben haben Vorrang. "
+                + "Regel- und Begriffsfragen beantwortest du direkt. "
                 + RULES;
         if (!verified(today)) {
             return base + " Kein frisch geprüfter Patchstand. "

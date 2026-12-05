@@ -7,15 +7,17 @@ import static org.junit.Assert.*;
 public class TftCoachTest {
     private static final LocalDate VERIFIED = LocalDate.of(2026, 12, 5);
 
-    @Test public void liveLookupHasNoFrameAndNoMoveRecommendation() {
+    @Test public void liveCoachingUsesReportedGameStateForOneImmediateAction() {
         assertFalse(TftCoach.allowsScreen(true));
         assertTrue(TftCoach.allowsScreen(false));
         String rules = TftCoach.liveContext(VERIFIED);
-        assertTrue(rules.contains("Kein Bildschirmbild"));
-        assertTrue(rules.contains("keinen Live-Zug empfehlen"));
+        assertTrue(rules.contains("Du siehst kein Bildschirmbild"));
+        assertTrue(rules.contains("empfehle genau eine sofort ausführbare Aktion"));
         assertTrue(rules.contains("höchstens ein kurzer Satz"));
         assertTrue(rules.contains("Plan für Folgefragen"));
-        assertTrue(rules.contains("niemals für konkrete Züge"));
+        assertTrue(rules.contains("Nutze Arts Angaben zur aktuellen Partie"));
+        assertTrue(rules.contains("stelle genau eine kurze Rückfrage"));
+        assertFalse(rules.contains("keinen Live-Zug empfehlen"));
     }
 
     @Test public void onlyTimeBoundVerifiedFactsAreIncluded() {
