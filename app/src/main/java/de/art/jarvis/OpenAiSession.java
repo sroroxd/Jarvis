@@ -144,7 +144,7 @@ final class OpenAiSession implements AutoCloseable {
         return RealtimeProtocol.seesScreen(frames.allowed(), frames.game());
     }
 
-    /** Allgemeine Frage: weder Bild noch Spielhinweis, und die Sitzung bleibt dabei. */
+    /** Antwort ohne Bild, im Spielmodus mit TFT-Coaching-Anweisung. */
     private void answerPlain(int requestEpoch, int retries) {
         if (closed || requestEpoch != epoch) return;
         if (!client.canRespond()) {

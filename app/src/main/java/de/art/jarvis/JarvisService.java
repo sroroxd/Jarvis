@@ -601,7 +601,7 @@ public class JarvisService extends Service {
     private boolean proactiveBusy;
 
     private boolean proactiveWanted() {
-        return false; // Die Live-Nachschlagehilfe beobachtet das Match nicht automatisch.
+        return false; // Die Live-Coaching beobachtet das Match nicht automatisch.
     }
 
     /** Wächter an, wenn Spielmodus, Bildschirmfreigabe und Einstellung passen; sonst aus. */

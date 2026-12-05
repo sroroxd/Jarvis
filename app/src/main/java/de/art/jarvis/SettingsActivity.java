@@ -187,15 +187,15 @@ public class SettingsActivity extends AppCompatActivity {
         openAiModeNote.setText(openAi
                 ? "OpenAI Realtime, Modell " + RealtimeProtocol.MODEL + ". Stimme getrennt. Nach zehn Minuten neu antippen."
                 : "Anbieter ist Claude. Die Stimme gilt unabhängig davon.");
-        providerText(b.gameModeHint, true, "TFT-Regeln und Begriffe live per Stimme nachschlagen. Im Spielmodus keine Bildübertragung, Hintergrundsuche oder Zugempfehlung.");
+        providerText(b.gameModeHint, true, "Beschreibe deinen TFT-Spielstand per Stimme und frag nach deinem nächsten Zug.");
         providerText(b.gameAutoHint, openAi, "Erkennt TFT im Vordergrund und schaltet die Spielmodus-Anzeige um. Die Sprachsitzung startest du am Kern. Braucht Nutzungsdatenzugriff; startet keine automatische Bildübertragung.");
         providerText(b.helpText, openAi, "• OpenAI-Schlüssel oben eintragen, OpenAI einschalten und den Kern auf dem Startbildschirm antippen.\n"
                 + "• Die Stimme wählst du getrennt: OpenAI-Stimme, ElevenLabs oder die Handy-Stimme.\n"
-                + "• Mikrofon freigeben, TFT öffnen und nach einer allgemeinen Regel oder einem Spielbegriff fragen.\n"
+                + "• Mikrofon freigeben, TFT öffnen, den aktuellen Spielstand beschreiben und nach dem nächsten Zug fragen.\n"
                 + "• Bei unklar verstandenen Fragen soll Blitzchen kurz nachfragen. Für den Test nur eine Sprach-App gleichzeitig laufen lassen.\n"
                 + "• Losreden unterbricht die Antwort. Antippen pausiert oder startet; lange drücken beendet die Sitzung.\n"
                 + "• Keine feste Antwortzahl. Nach zehn Minuten pausiert der Test. Der Schlüssel bleibt gespeichert.\n"
-                + "• Die Live-Nachschlagehilfe liest das Spielfeld nicht und empfiehlt keine Züge für die laufende Partie.\n"
+                + "• Für Zugtipps zählen deine Angaben, zum Beispiel Phase, Stufe, Gold und Taktikerleben.\n"
                 + "• Die Schaltfläche „Blitzchen beenden“ schließt Mikrofon und Verbindung. Der OpenAI-Modus braucht keinen GitHub- oder Claude-Schlüssel.");
         updateVoiceNote();
         applyVoiceVisibility();
@@ -610,7 +610,7 @@ public class SettingsActivity extends AppCompatActivity {
         updateMetaInfo();
         b.metaUpdate.setOnClickListener(v -> updateMetaNow());
         b.switchGame.setChecked(prefs.tftMode());
-        b.gameModeHint.setText("TFT-Regeln und Begriffe live per Stimme nachschlagen. Im Spielmodus keine Bildübertragung, Hintergrundsuche oder Zugempfehlung.");
+        b.gameModeHint.setText("Beschreibe deinen TFT-Spielstand per Stimme und frag nach deinem nächsten Zug.");
         b.switchProactive.setEnabled(false);
         b.switchGame.setOnCheckedChangeListener((v, on) -> {
             prefs.setTftMode(on);
