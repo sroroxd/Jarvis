@@ -329,7 +329,8 @@ public class JarvisService extends Service {
             }
             if (projection == null && data != null) startProjection(code, data);
             applySettings();
-            if (!wasRunning && !prefs.openAiSelected()) main.postDelayed(() -> say("Zu Diensten, Sir."), 500);
+            if (!wasRunning && !prefs.openAiSelected()) main.postDelayed(
+                    () -> speak(liveTftLookup() ? "TFT-Livehilfe bereit." : "Zu Diensten, Sir.", liveTftLookup()), 500);
             return START_NOT_STICKY;
         }
         if (!running) {
@@ -600,8 +601,7 @@ public class JarvisService extends Service {
     private boolean proactiveBusy;
 
     private boolean proactiveWanted() {
-        return !prefs.openAiSelected() && running && screenAwake && prefs.tftMode() && prefs.proactiveCoach() && grabber != null
-                && !prefs.apiKey().isEmpty() && !prefs.overCostLimit(today());
+        return false; // Die Live-Nachschlagehilfe beobachtet das Match nicht automatisch.
     }
 
     /** Wächter an, wenn Spielmodus, Bildschirmfreigabe und Einstellung passen; sonst aus. */
@@ -784,6 +784,8 @@ public class JarvisService extends Service {
 
     // ---------------------------------------------------------------- Tägliche TFT-Meta
 
+    private boolean liveTftLookup() { return prefs.tftMode(); }
+
     private boolean metaRunning;
     private long metaLastAttempt;
 
@@ -793,6 +795,8 @@ public class JarvisService extends Service {
      */
     private void maybeUpdateMeta() {
         if (prefs.openAiSelected() || metaRunning || !prefs.tftMode() || prefs.apiKey().isEmpty()) return;
+        // Manuelle Aktualisierung bleibt in den Einstellungen; keine bezahlte Hintergrundsuche.
+        if (liveTftLookup()) return;
         final String today = today();
         if (Meta.isFresh(prefs.metaDate(), today)) return;
         long now = SystemClock.elapsedRealtime();
@@ -1331,6 +1335,16 @@ public class JarvisService extends Service {
             }
             return;
         }
+        if (liveTftLookup()) {
+            String fact = TftCoach.lookup(text, java.time.LocalDate.now(java.time.ZoneId.of("Europe/Berlin")));
+            if (fact != null) {
+                lastInteraction = System.currentTimeMillis();
+                remember("user", text);
+                remember("assistant", fact);
+                speak(fact, true); // Handy-Stimme, ohne ElevenLabs oder zusätzliche Modellanfrage.
+                return;
+            }
+        }
         // „Merk dir …“ / „Vergiss …“ ebenso – zuverlässig und ohne Kosten.
         Memory.Outcome local = Memory.command(text, prefs.memory());
         if (local != null) {
@@ -1464,7 +1478,7 @@ public class JarvisService extends Service {
      */
     private void captureThen(int id, boolean game, java.util.function.Consumer<String> done) {
         final ScreenGrabber g = grabber;
-        if (g == null) {
+        if (g == null || !TftCoach.allowsScreen(game) || liveTftLookup()) {
             done.accept(null);
             return;
         }
@@ -1492,22 +1506,23 @@ public class JarvisService extends Service {
 
     private void ask(int id, String key, String text, String image) {
         if (prefs.openAiSelected() || id != requestId || !running) return;
+        final String safeImage = liveTftLookup() ? null : image;
         JSONArray messages = new JSONArray();
         try {
             for (JSONObject m : history) messages.put(m);
             JSONArray content = new JSONArray();
-            if (image != null) {
+            if (safeImage != null) {
                 content.put(new JSONObject()
                         .put("type", "image")
                         .put("source", new JSONObject()
                                 .put("type", "base64")
                                 .put("media_type", "image/jpeg")
-                                .put("data", image)));
+                                .put("data", safeImage)));
             }
             // Uhrzeit und Bildschirm-Hinweis stehen vor der Frage statt in der Grundanweisung – so bleibt
             // die Grundanweisung gleich und kommt aus dem Zwischenspeicher (siehe ClaudeClient.body).
             content.put(new JSONObject().put("type", "text")
-                    .put("text", Persona.turnContext(prefs.tftMode(), image != null,
+                    .put("text", Persona.turnContext(false, safeImage != null,
                             continuous && !text.startsWith(ProactiveCoach.AUTO_PREFIX), new java.util.Date())));
             content.put(new JSONObject().put("type", "text").put("text", text));
             messages.put(new JSONObject().put("role", "user").put("content", content));
@@ -1517,10 +1532,10 @@ public class JarvisService extends Service {
             return;
         }
 
-        // Werkzeuge (Websuche, Kalender) nur im Alltag mit Claude – der Spielmodus bleibt schnell und nutzt die Tages-Meta.
+        // Werkzeuge (Websuche, Kalender) nur im Alltag mit Claude – der Spielmodus nutzt statische Patchfakten.
         boolean withTools = !prefs.tftMode();
-        String system = Persona.system(prefs.tftMode(), prefs.memory(), prefs.metaText(), prefs.metaDate(),
-                withTools, prefs.agentReady()) + prefs.coachContext(image != null);
+        String system = Persona.system(false, liveTftLookup() ? "" : prefs.memory(), "", "",
+                withTools, !liveTftLookup() && prefs.agentReady()) + prefs.coachContext(safeImage != null);
         // Satzweise sprechen, während Claude noch schreibt (Handy-Stimme). ElevenLabs bekommt die Antwort weiter am
         // Stück – dort wäre jeder Satz eine eigene Anfrage.
         // ElevenLabs bekommt die Antwort am Stück. Handy- und Offline-Stimme sprechen Satz für Satz.
@@ -1564,7 +1579,7 @@ public class JarvisService extends Service {
                 answer = Text.replyOrFallback(answer, Text.cleanForSpeech(tagged.reply));
                 ClaudeClient.Usage used = ClaudeClient.lastUsage;
                 testLog("antwort [" + (used == null ? "?" : used.summary()) + costSuffix() + netSuffix() + "]: " + answer);
-                remember("user", image != null ? "[Bildschirmfoto war angehängt] " + text : text);
+                remember("user", safeImage != null ? "[Bildschirmfoto war angehängt] " + text : text);
                 remember("assistant", GameReadout.forHistory(stand, answer));
                 finishStream(stream, answer);
             }
@@ -1951,7 +1966,9 @@ public class JarvisService extends Service {
     }
 
     /** Spricht einen ganzen Text am Stück (Ansagen, Antworten ohne Streaming). */
-    private void speak(String text) {
+    private void speak(String text) { speak(text, false); }
+
+    private void speak(String text, boolean deviceOnly) {
         String clean = Text.cleanForSpeech(text);
         testLog("sprechen: " + clean);
         int gen = newSpeech(false);
@@ -1962,7 +1979,7 @@ public class JarvisService extends Service {
         caption(clean);
         publishExchange(null, clean);
         // Stimme unabhängig vom Anbieter: ElevenLabs, sonst Offline-Stimme, sonst die Handy-Stimme.
-        if (currentEngine() == SpeechRoute.Engine.ELEVEN) {
+        if (!deviceOnly && currentEngine() == SpeechRoute.Engine.ELEVEN) {
             speakPremium(clean, gen);
             return;
         }
@@ -2046,7 +2063,7 @@ public class JarvisService extends Service {
                 return current == null ? null : current.captureFresh(requestedAt);
             }
             @Override public boolean allowed() { return screenShared && projection != null; }
-            @Override public boolean game() { return prefs.tftMode(); }
+            @Override public boolean game() { return false; } // Live-TFT nutzt nur Sprachkontext und statische Fakten.
         }, new OpenAiSession.Ui() {
             @Override public void state(State state, String message) {
                 if (!running || !prefs.openAiSelected()) return;

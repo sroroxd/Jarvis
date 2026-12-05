@@ -42,7 +42,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
     private ViewGroup normalChipParent;
     private String openAiDetail = "";
     private AlertDialog openAiStatusDialog;
-    private boolean resumed;
+    private volatile boolean resumed;
     private Intent pendingStart;
     /** Nur in der Debug-Variante: fester Zustand für die automatischen Vorschaubilder. */
     private JarvisService.State demo;
@@ -215,7 +215,6 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         super.onStart();
         JarvisService.setUiListener(this);
         render();
-        checkForUpdate();
         maybeSetupChecklist();
     }
 
@@ -280,6 +279,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
         super.onPostResume();
         resumed = true;
         startPendingJarvis();
+        checkForUpdate();
     }
 
     @Override
@@ -290,6 +290,8 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
 
     /** Höchstens alle 30 Minuten bei GitHub nachfragen (ohne Anmeldung: 60 Abfragen pro Stunde). */
     private static long lastUpdateCheck;
+    private boolean updateCheckRunning;
+    private boolean updateCheckManual;
 
     /**
      * Liegt auf GitHub eine neuere Version, sagt die App es – mit Knopf zum Herunterladen.
@@ -320,23 +322,52 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
      */
     private void checkForUpdate(boolean manual) {
         boolean debuggable = BuildConfig.DEBUG;
-        if (!manual && (debuggable || demo != null)) return;
+        if (!manual && (debuggable || demo != null || JarvisService.isRunning())) return;
+        if (updateCheckRunning) {
+            updateCheckManual |= manual;
+            return;
+        }
         long now = android.os.SystemClock.elapsedRealtime();
         if (!manual && lastUpdateCheck != 0 && now - lastUpdateCheck < 30 * 60 * 1000L) return;
         if (!manual) lastUpdateCheck = now;
+        updateCheckRunning = true;
+        updateCheckManual = manual;
         new Thread(() -> {
             UpdateCheck.Status status = UpdateCheck.fetch(BuildConfig.TEST_APP, BuildConfig.BRANCH,
                     BuildConfig.VERSION_CODE, manual);
             runOnUiThread(() -> {
+                updateCheckRunning = false;
+                boolean explicit = updateCheckManual;
                 if (isFinishing() || isDestroyed()) return;
                 if (status.update != null) {
-                    if (!manual && prefs.skippedUpdateBuild() == status.update.build) return;
-                    showUpdateOffer(status.update);
-                } else if (!status.notice.isEmpty() && (manual || status.notice.contains("Abfragegrenze"))) {
+                    if (!explicit && prefs.skippedUpdateBuild() == status.update.build) return;
+                    if (!explicit && (!resumed || JarvisService.isRunning())) return;
+                    if (!explicit && autoUpdateAllowed() && AutoUpdatePolicy.newAttempt(status.update.build,
+                            BuildConfig.VERSION_CODE, prefs.lastAutoInstallBuild())) {
+                        prefs.noteAutoInstallBuild(status.update.build);
+                        installUpdate(status.update, true);
+                    } else {
+                        showUpdateOffer(status.update);
+                    }
+                } else if (!status.notice.isEmpty() && (explicit || status.notice.contains("Abfragegrenze"))) {
                     Snackbar.make(b.getRoot(), status.notice, Snackbar.LENGTH_LONG).show();
                 }
             });
         }, "Jarvis-UpdateCheck").start();
+    }
+
+    private boolean unmeteredWifi() {
+        android.net.ConnectivityManager cm = getSystemService(android.net.ConnectivityManager.class);
+        if (cm == null || cm.isActiveNetworkMetered()) return false;
+        android.net.Network network = cm.getActiveNetwork();
+        android.net.NetworkCapabilities caps = network == null ? null : cm.getNetworkCapabilities(network);
+        return caps != null && caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+    }
+
+    private boolean autoUpdateAllowed() {
+        return AutoUpdatePolicy.allowed(prefs.autoInstallUpdates(), resumed, JarvisService.isRunning(),
+                unmeteredWifi(), getPackageManager().canRequestPackageInstalls());
     }
 
     private void showUpdateOffer(UpdateCheck.Result r) {
@@ -352,14 +383,17 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
     }
 
     /** Neue Version direkt einspielen (ohne Browser, ohne Datei im Download-Ordner). */
-    private void installUpdate(UpdateCheck.Result r) {
+    private void installUpdate(UpdateCheck.Result r) { installUpdate(r, false); }
+
+    private void installUpdate(UpdateCheck.Result r, boolean automatic) {
         if (!r.url.endsWith(".apk") || !UpdateCheck.allowedDownloadHost(r.url)) {
             Snackbar.make(b.getRoot(), "Die Download-Adresse ist nicht erlaubt. Update abgebrochen.",
                     Snackbar.LENGTH_LONG).show();
             return;
         }
         Snackbar bar = Snackbar.make(b.getRoot(), "Build " + r.build + " wird geladen …", Snackbar.LENGTH_INDEFINITE);
-        boolean started = AppUpdater.install(this, r.url, r.sha256, r.build, new AppUpdater.Progress() {
+        boolean started = AppUpdater.install(this, r.url, r.sha256, r.build,
+                automatic ? this::autoUpdateAllowed : null, new AppUpdater.Progress() {
             @Override
             public void status(String text) {
                 if (!isFinishing() && !isDestroyed()) bar.setText(text);
@@ -487,7 +521,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             label = "STARTEN";
             status = JarvisService.startFailure().isEmpty() ? "Inaktiv" : "Start nicht möglich";
             detail = !JarvisService.startFailure().isEmpty() ? JarvisService.startFailure()
-                    : !prefs.selectedProviderReady()
+                    : !prefs.selectedProviderReady() && !localTftAvailable()
                     ? "Trag zuerst in den Einstellungen deinen API-Schlüssel ein."
                     : "Tippe auf den Kern, um Blitzchen zu starten.";
         } else {
@@ -550,7 +584,8 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             } else if (!running) {
                 b.statusDetail.setText("OpenAI-Test verfügbar: In den Einstellungen OpenAI Realtime auswählen. Kein automatischer Providerwechsel.");
             }
-            b.mainOpenAiImage.setEnabled(prefs.openAiSelected() && running);
+            b.mainOpenAiImage.setVisibility(View.GONE); // Diese Testvariante überträgt für TFT kein Bild.
+            b.mainOpenAiImage.setEnabled(false);
             b.chipListen.setEnabled(!prefs.openAiSelected());
             if (prefs.openAiSelected() && running && s == JarvisService.State.IDLE) {
                 b.statusText.setText("OpenAI-Sitzung beendet");
@@ -676,9 +711,11 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
 
     // ---------------------------------------------------------------- Starten
 
+    private boolean localTftAvailable() { return prefs.tftMode() && !prefs.openAiSelected(); }
+
     /** Geht Schritt für Schritt alle nötigen Freigaben durch und startet dann Jarvis. */
     private void proceed() {
-        if (!prefs.selectedProviderReady()) {
+        if (!prefs.selectedProviderReady() && !localTftAvailable()) {
             Snackbar.make(b.getRoot(), "Bitte zuerst den API-Schlüssel eintragen.", Snackbar.LENGTH_LONG)
                     .setAction("Einstellungen", v -> startActivity(new Intent(this, SettingsActivity.class)))
                     .show();
@@ -693,7 +730,7 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             missing.add(Manifest.permission.POST_NOTIFICATIONS);
         }
         // Kalender (Termine vorlesen und eintragen) – einmal fragen; ohne ihn läuft Jarvis trotzdem.
-        if (!askedCalendar && checkSelfPermission(Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+        if (!prefs.tftMode() && !askedCalendar && checkSelfPermission(Manifest.permission.WRITE_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
             missing.add(Manifest.permission.READ_CALENDAR);
             missing.add(Manifest.permission.WRITE_CALENDAR);
         }
@@ -701,6 +738,10 @@ public class MainActivity extends AppCompatActivity implements JarvisService.UiL
             askedNotifications = true;
             askedCalendar = true;
             permissionLauncher.launch(missing.toArray(new String[0]));
+            return;
+        }
+        if (prefs.tftMode()) {
+            startJarvis(RESULT_CANCELED, null); // Nur Mikrofon, keine Projektions- oder Overlayfreigabe anfordern.
             return;
         }
         // „Über anderen Apps anzeigen“ nur, wenn J oder Untertitel eingeschaltet sind – und nur einmal fragen.

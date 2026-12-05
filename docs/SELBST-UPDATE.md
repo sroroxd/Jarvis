@@ -48,3 +48,13 @@ Die erste APK mit diesem Schlüssel muss einmal von Hand installiert werden. Die
 6. Die Installation läuft über die PackageInstaller-Sitzung. Android kann einmal nachfragen; danach startet die neue Version.
 
 Die GitHub-Abfrage braucht keinen Schlüssel. Ist die Grenze erreicht, sagt die App das und versucht es nicht in einer Schleife.
+
+## Automatisch beim Öffnen (Build 203)
+
+Unter **Einstellungen → Updates** lässt sich die automatische Installation aktivieren.
+Sie ist zunächst aus. Sie startet nur auf der sichtbaren Startseite, in validiertem ungetaktetem WLAN,
+mit erteilter Installationsberechtigung und ohne laufende Sitzung. Vor dem Installieren werden diese
+Bedingungen erneut geprüft. Android kann trotzdem eine Bestätigung verlangen. Nach einem nicht
+abgeschlossenen automatischen Versuch kann derselbe Build manuell geladen werden.
+Im Debug-Build ist der Schalter nicht nutzbar. Separat installierte Library-Vorschauen können wegen
+einer anderen Paket-ID und Debug-Signatur nicht den signierten Kanal übernehmen.

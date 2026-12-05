@@ -167,7 +167,11 @@ public final class Prefs {
     }
 
     String coachContext(boolean fresh) {
-        return CoachMemory.context(tftMode(), fresh, coachRules(), activeCoachMatch());
+        boolean tft = tftMode();
+        if (!tft) return "";
+        String style = CoachMemory.normalize(coachRules());
+        return (style.isEmpty() ? "" : "\nArts optionale Stilwünsche, soweit sie mit der Live-Nachschlagehilfe vereinbar sind: " + style)
+                + TftCoach.liveContext(java.time.LocalDate.now(java.time.ZoneId.of("Europe/Berlin")));
     }
 
     // ------------------------------------------------------------ Premium-Stimme (ElevenLabs, optional)
@@ -356,6 +360,18 @@ public final class Prefs {
 
     public boolean overCostLimit(String day) {
         return Costs.overLimit(costToday(day), costLimitCents());
+    }
+
+    boolean autoInstallUpdates() { return sp.getBoolean("auto_install_updates", false); }
+
+    void setAutoInstallUpdates(boolean value) {
+        sp.edit().putBoolean("auto_install_updates", value).apply();
+    }
+
+    int lastAutoInstallBuild() { return sp.getInt("last_auto_install_build", 0); }
+
+    void noteAutoInstallBuild(int build) {
+        sp.edit().putInt("last_auto_install_build", build).apply();
     }
 
     /** Build, den Art mit „Später“ zurückgestellt hat. Die nächste höhere Fassung wird wieder angeboten. */

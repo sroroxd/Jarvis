@@ -187,15 +187,15 @@ public class SettingsActivity extends AppCompatActivity {
         openAiModeNote.setText(openAi
                 ? "OpenAI Realtime, Modell " + RealtimeProtocol.MODEL + ". Stimme getrennt. Nach zehn Minuten neu antippen."
                 : "Anbieter ist Claude. Die Stimme gilt unabhängig davon.");
-        providerText(b.gameModeHint, openAi, "TFT-Fragen per Stimme oder „TFT-Bild jetzt prüfen“. Bilder werden nur mit deiner Bildschirmfreigabe und auf Anfrage gesendet. Keine ungefragten Ansagen pro Planungsphase.");
+        providerText(b.gameModeHint, true, "TFT-Regeln und Begriffe live per Stimme nachschlagen. Im Spielmodus keine Bildübertragung, Hintergrundsuche oder Zugempfehlung.");
         providerText(b.gameAutoHint, openAi, "Erkennt TFT im Vordergrund und schaltet die Spielmodus-Anzeige um. Die Sprachsitzung startest du am Kern. Braucht Nutzungsdatenzugriff; startet keine automatische Bildübertragung.");
         providerText(b.helpText, openAi, "• OpenAI-Schlüssel oben eintragen, OpenAI einschalten und den Kern auf dem Startbildschirm antippen.\n"
                 + "• Die Stimme wählst du getrennt: OpenAI-Stimme, ElevenLabs oder die Handy-Stimme.\n"
-                + "• Mikrofon und Bildschirm freigeben, dann TFT öffnen und eine klare deutsche Frage stellen.\n"
+                + "• Mikrofon freigeben, TFT öffnen und nach einer allgemeinen Regel oder einem Spielbegriff fragen.\n"
                 + "• Bei unklar verstandenen Fragen soll Blitzchen kurz nachfragen. Für den Test nur eine Sprach-App gleichzeitig laufen lassen.\n"
                 + "• Losreden unterbricht die Antwort. Antippen pausiert oder startet; lange drücken beendet die Sitzung.\n"
                 + "• Keine feste Antwortzahl. Nach zehn Minuten pausiert der Test. Der Schlüssel bleibt gespeichert.\n"
-                + "• Ohne frisches freigegebenes Bild gilt der Spielstand als „Nicht sicher erkennbar“.\n"
+                + "• Die Live-Nachschlagehilfe liest das Spielfeld nicht und empfiehlt keine Züge für die laufende Partie.\n"
                 + "• Die Schaltfläche „Blitzchen beenden“ schließt Mikrofon und Verbindung. Der OpenAI-Modus braucht keinen GitHub- oder Claude-Schlüssel.");
         updateVoiceNote();
         applyVoiceVisibility();
@@ -610,6 +610,8 @@ public class SettingsActivity extends AppCompatActivity {
         updateMetaInfo();
         b.metaUpdate.setOnClickListener(v -> updateMetaNow());
         b.switchGame.setChecked(prefs.tftMode());
+        b.gameModeHint.setText("TFT-Regeln und Begriffe live per Stimme nachschlagen. Im Spielmodus keine Bildübertragung, Hintergrundsuche oder Zugempfehlung.");
+        b.switchProactive.setEnabled(false);
         b.switchGame.setOnCheckedChangeListener((v, on) -> {
             prefs.setTftMode(on);
             refreshService();
@@ -1153,9 +1155,9 @@ public class SettingsActivity extends AppCompatActivity {
         int padding = Math.round(24 * getResources().getDisplayMetrics().density);
         form.setPadding(padding, 0, padding, 0);
         android.widget.TextView info = new android.widget.TextView(this);
-        info.setText("Für beide Anbieter. Zusätzliche Regeln bleiben auf dem Handy und werden bei TFT-Fragen "
-                + "mitgeschickt. Match-Notizen nur zu frischen Spielbildern; sie verfallen nach 75 Minuten. "
-                + "Bei einer neuen Partie die alte Notiz löschen. Keine Geheimnisse eintragen.");
+        info.setText("Stilwünsche bleiben auf dem Handy und werden bei TFT-Fragen mitgeschickt. "
+                + "Eine Match-Notiz bleibt in dieser Testversion nur lokal; sie wird nicht mitgeschickt "
+                + "und verfällt nach 75 Minuten. Keine Geheimnisse eintragen.");
         form.addView(info);
         android.widget.EditText rules = coachNoteField("Zusätzliche Coaching-Regeln", oldRules);
         android.widget.EditText match = coachNoteField("Bestätigte Match-Notiz", oldMatch);
@@ -1185,7 +1187,10 @@ public class SettingsActivity extends AppCompatActivity {
         b.rowScreen.setOnClickListener(v -> showPage("Bildschirm & TFT", b.cardDisplay, b.cardGame));
         b.rowCosts.setOnClickListener(v -> showPage("Kosten & Limits", b.costCard));
         b.rowKeys.setOnClickListener(v -> showPage("API-Schlüssel", b.cardBrain));
-        b.rowUpdates.setOnClickListener(v -> showPage("Updates", b.checkUpdate));
+        b.switchAutoUpdate.setChecked(prefs.autoInstallUpdates());
+        b.switchAutoUpdate.setEnabled(!BuildConfig.DEBUG && (!BuildConfig.TEST_APP || !BuildConfig.BRANCH.isEmpty()));
+        b.switchAutoUpdate.setOnCheckedChangeListener((v, checked) -> prefs.setAutoInstallUpdates(checked));
+        b.rowUpdates.setOnClickListener(v -> showPage("Updates", b.switchAutoUpdate, b.checkUpdate));
         b.rowBackup.setOnClickListener(v -> showPage("Sicherung", b.cardBackup, b.memoryCard, b.wishesCard, b.agentCard));
         b.rowHelp.setOnClickListener(v -> showPage("Hilfe & Info", b.cardHelp, b.versionText));
         b.resetRecommended.setOnClickListener(v -> confirmReset());
@@ -1216,7 +1221,7 @@ public class SettingsActivity extends AppCompatActivity {
         b.settingsDetail.setVisibility(View.VISIBLE);
         for (View view : new View[]{b.cardProvider, b.cardBrain, b.speechControlCard, b.voiceCard, b.cardDisplay,
                 b.cardGame, b.costCard, b.wishesCard, b.agentCard, b.memoryCard, b.cardBackup, b.cardHelp,
-                b.checkUpdate, b.versionText}) {
+                b.switchAutoUpdate, b.checkUpdate, b.versionText}) {
             view.setVisibility(View.GONE);
         }
         for (View view : shown) view.setVisibility(View.VISIBLE);

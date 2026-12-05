@@ -51,10 +51,10 @@ public class PersonaTest {
     @Test
     public void spielmodusVerlangtKurzeAntworten() {
         String s = Persona.system(true, "", "", "", false, false);
-        assertTrue(s.contains("höchstens zwanzig Wörter"));
-        assertTrue(s.contains("Keine Begründung"));
+        assertTrue(s.contains("genau einer kurzen Entscheidung"));
+        assertTrue(s.contains("Einen Grund nur auf Nachfrage"));
         assertFalse(s.contains("Empfiehl Art einmalig"));
-        assertFalse(Persona.system(false, "", "", "", true, false).contains("zwanzig Wörter"));
+        assertFalse(Persona.system(false, "", "", "", true, false).contains("genau einer kurzen Entscheidung"));
     }
 
     /** Wunsch #47 „Wachwort entfernen“: Beim Dauerzuhören bleibt Gerede, das nicht Jarvis gilt, unbeantwortet. */
@@ -69,7 +69,7 @@ public class PersonaTest {
         assertTrue(ProactiveCoach.isStill("[STILL]")); // derselbe Weg wie beim proaktiven Coaching: Jarvis bleibt stumm
     }
 
-    /** Arts Plan vom 30. Okt.: Spielplan festlegen und halten, „Plan?“ und „Warum?“, dritter Satz nur bei Schlüsselmomenten. */
+    /** Arts Plan vom 30. Okt.: Spielplan festlegen und halten, „Plan?“ und „Warum?“. */
     @Test
     public void spielplanWirdGehaltenUndMitgefuehrt() {
         String s = Persona.system(true, "", "", "", false, false);
@@ -78,7 +78,7 @@ public class PersonaTest {
         assertTrue(s.contains("„Plan?“"));
         assertTrue(s.contains("„Warum?“"));
         assertTrue(s.contains("| Plan …]"));          // der Plan steht in der stillen Ablese-Zeile und bleibt im Verlauf
-        assertTrue(s.contains("dritten kurzen Satz"));
+        assertFalse(s.contains("dritten kurzen Satz"));
         assertTrue(s.contains("was gerade Platzierung kostet"));
         assertFalse(Persona.system(false, "", "", "", true, false).contains("SPIELPLAN"));
         // Die Ablese-Zeile mit Plan wird weiter erkannt und nie vorgelesen.
@@ -91,6 +91,6 @@ public class PersonaTest {
     public void spielmodusOhneBildSagtDasZuerst() {
         String s = Persona.turnContext(true, false, at(20, 0));
         assertTrue(s.contains("Spielfeld gerade NICHT"));
-        assertTrue(s.contains("Gesamter Bildschirm"));
+        assertTrue(s.contains("Nicht sicher erkennbar"));
     }
 }

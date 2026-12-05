@@ -45,9 +45,14 @@ final class AppUpdater {
      * @return false, wenn zuerst die Erlaubnis „Apps installieren“ fehlt – dann ist deren
      *         Einstellungsseite geöffnet und Art tippt danach noch einmal auf „Installieren“.
      */
-    static boolean install(Activity activity, String apkUrl, String sha256, int build, Progress progress) {
+    static boolean install(Activity activity, String apkUrl, String sha256, int build,
+                           java.util.function.BooleanSupplier automaticAllowed, Progress progress) {
         if (!UpdateCheck.allowedDownloadHost(apkUrl) || !UpdateCheck.sameSha256(sha256, sha256)) {
             progress.failed("Die Download-Adresse oder die Prüfsumme ist unbrauchbar. Update abgebrochen.");
+            return true;
+        }
+        if (automaticAllowed != null && !automaticAllowed.getAsBoolean()) {
+            progress.failed("Auto-Update pausiert. Unter „Updates“ kannst du es manuell starten.");
             return true;
         }
         if (!activity.getPackageManager().canRequestPackageInstalls()) {
@@ -58,7 +63,7 @@ final class AppUpdater {
         }
         Activity app = activity;
         new Thread(() -> {
-            String error = runWithRetries(app, apkUrl, sha256, build, progress);
+            String error = runWithRetries(app, apkUrl, sha256, build, automaticAllowed, progress);
             if (error != null) app.runOnUiThread(() -> progress.failed(error));
         }, "Jarvis-Update").start();
         return true;
@@ -76,7 +81,8 @@ final class AppUpdater {
     }
 
     /** @return Fehlermeldung oder null, wenn die Installation übergeben wurde. */
-    private static String runWithRetries(Activity activity, String url, String sha256, int build, Progress progress) {
+    private static String runWithRetries(Activity activity, String url, String sha256, int build,
+                                         java.util.function.BooleanSupplier automaticAllowed, Progress progress) {
         String last = null;
         for (int i = 0; i < ATTEMPTS; i++) {
             if (i > 0) {
@@ -89,7 +95,10 @@ final class AppUpdater {
                     return last;
                 }
             }
-            Attempt a = run(activity, url, sha256, build, progress);
+            if (automaticAllowed != null && !automaticAllowed.getAsBoolean()) {
+                return "Auto-Update pausiert. Unter „Updates“ kannst du es manuell starten.";
+            }
+            Attempt a = run(activity, url, sha256, build, automaticAllowed, progress);
             if (a.error == null) return null;
             last = a.error;
             if (!a.retry) return last;
@@ -97,7 +106,8 @@ final class AppUpdater {
         return last + ". Bitte gleich noch einmal versuchen.";
     }
 
-    private static Attempt run(Activity activity, String apkUrl, String sha256, int build, Progress progress) {
+    private static Attempt run(Activity activity, String apkUrl, String sha256, int build,
+                               java.util.function.BooleanSupplier automaticAllowed, Progress progress) {
         PackageInstaller installer = activity.getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params =
                 new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
@@ -109,7 +119,7 @@ final class AppUpdater {
         boolean committed = false;
         HttpURLConnection conn = null;
         try {
-            conn = openAllowed(apkUrl);
+            conn = openAllowed(apkUrl, automaticAllowed);
             int code = conn.getResponseCode();
             if (code != 200) {
                 return new Attempt(code >= 500 ? "GitHub antwortet gerade nicht (" + code + ")"
@@ -130,8 +140,13 @@ final class AppUpdater {
                     byte[] buf = new byte[64 * 1024];
                     long done = 0;
                     int lastPercent = -1;
+                    long nextPolicyCheck = 0;
                     int n;
                     while ((n = in.read(buf)) != -1) {
+                        if (automaticAllowed != null && done >= nextPolicyCheck) {
+                            requireAutomaticAllowed(automaticAllowed);
+                            nextPolicyCheck = done + 512 * 1024;
+                        }
                         out.write(buf, 0, n);
                         digest.update(buf, 0, n);
                         done += n;
@@ -146,7 +161,7 @@ final class AppUpdater {
                 }
                 if (!UpdateCheck.sameSha256(hex(digest.digest()), sha256)) {
                     mismatch = true;
-                } else {
+                } else if (automaticAllowed == null || automaticAllowed.getAsBoolean()) {
                     Intent result = new Intent(activity, UpdateReceiver.class).setAction(ACTION_RESULT);
                     PendingIntent pi = PendingIntent.getBroadcast(activity, sessionId, result,
                             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
@@ -159,8 +174,13 @@ final class AppUpdater {
                 abandon(installer, sessionId);
                 return new Attempt("Prüfsumme stimmt nicht. Update abgebrochen.", false);
             }
+            if (!committed) {
+                abandon(installer, sessionId);
+                return new Attempt("Auto-Update pausiert. Unter „Updates“ kannst du es manuell starten.", false);
+            }
             return new Attempt(null, false);
         } catch (Rejected e) {
+            abandon(installer, sessionId);
             return new Attempt(e.getMessage(), false);
         } catch (Exception e) {
             // Eine übergebene Installation nie verwerfen – Android meldet ihr Ergebnis an UpdateReceiver.
@@ -191,9 +211,17 @@ final class AppUpdater {
         }
     }
 
-    private static HttpURLConnection openAllowed(String start) throws java.io.IOException, Rejected {
+    private static void requireAutomaticAllowed(java.util.function.BooleanSupplier check) throws Rejected {
+        if (check != null && !check.getAsBoolean()) {
+            throw new Rejected("Auto-Update pausiert. Unter „Updates“ kannst du es manuell starten.");
+        }
+    }
+
+    private static HttpURLConnection openAllowed(String start, java.util.function.BooleanSupplier automaticAllowed)
+            throws java.io.IOException, Rejected {
         String current = start;
         for (int hop = 0; hop < 5; hop++) {
+            requireAutomaticAllowed(automaticAllowed);
             if (!UpdateCheck.allowedDownloadHost(current)) {
                 throw new Rejected("Die Download-Adresse ist nicht erlaubt. Update abgebrochen.");
             }
